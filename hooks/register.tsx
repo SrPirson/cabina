@@ -107,7 +107,9 @@ export const pace = (l: RateLimit, now: number) => {
   const runsOutIn = l.percentUsed > 0 && l.percentUsed < 100 && gone >= win / 20
     ? ((100 - l.percentUsed) / l.percentUsed) * gone : undefined
   const soon = runsOutIn !== undefined && runsOutIn < left ? runsOutIn : undefined
-  return { expected: (gone / win) * 100, runsOutIn: soon, critical: soon !== undefined && soon < win / 10 }
+  // Dónde acabará al reinicio si sigue al ritmo de ahora (0-100).
+  const projected = l.percentUsed > 0 && gone >= win / 20 ? Math.min(100, (l.percentUsed * win) / gone) : undefined
+  return { expected: (gone / win) * 100, projected, runsOutIn: soon, critical: soon !== undefined && soon < win / 10 }
 }
 
 // Pasado el reinicio la API no avisa hasta la siguiente respuesta: la ventana se abre de nuevo a 0 %.
@@ -1020,25 +1022,30 @@ export const register: Register = (on, options) => {
       )
     }
 
-    // Barra con una marca opcional (◆ ritmo uniforme, ┃ autocompactado); las celdas seguidas del mismo color van juntas.
-    const gauge = (label: string, pct: number, right: string | JSX.Element, mark?: { at: number; glyph: string }) => {
+    // Barra con una marca opcional (◆ ritmo uniforme, ┃ autocompactado) y, con `ahead`, la previsión en tenue;
+    // las celdas seguidas del mismo color van juntas.
+    const gauge = (label: string, pct: number, right: string | JSX.Element, mark?: { at: number; glyph: string }, ahead?: number) => {
       // Medias celdas: la última, si va a medias, es ╸ (mitad izquierda).
       const halves = Math.round((Math.min(100, Math.max(0, pct)) / 100) * barWidth * 2)
       const full = Math.floor(halves / 2)
       const markAt = mark ? Math.min(barWidth - 1, Math.max(0, Math.floor((mark.at / 100) * barWidth))) : -1
-      const runs: [string, string | undefined][] = []
+      const aheadEnd = ahead === undefined ? 0 : Math.round((Math.min(100, ahead) / 100) * barWidth)
+      // [texto, color, tenue]
+      const runs: [string, string | undefined, boolean][] = []
       for (let i = 0; i < barWidth; i++) {
-        const [ch, color] = i === markAt ? [mark!.glyph, fg]
-          : i === full && halves % 2 ? ['╸', toneOf(theme, pct)]
-          : ['━', i < full ? toneOf(theme, pct) : muted]
+        const [ch, color, faint]: [string, string | undefined, boolean] = i === markAt ? [mark!.glyph, fg, false]
+          : i === full && halves % 2 ? ['╸', toneOf(theme, pct), false]
+          : i < full ? ['━', toneOf(theme, pct), false]
+          : i < aheadEnd ? ['━', toneOf(theme, pct), true]
+          : ['━', muted, false]
         const last = runs[runs.length - 1]
-        if (last && last[1] === color) last[0] += ch
-        else runs.push([ch, color])
+        if (last && last[1] === color && last[2] === faint) last[0] += ch
+        else runs.push([ch, color, faint])
       }
       return (
         <Box flexDirection="row" gap={1}>
           <Box width={labelWidth}><Text {...dim} wrap="truncate">{label}</Text></Box>
-          <Text color={fg}>{runs.map(([ch, color], i) => <Text key={`${i}`} color={color} bold={color === fg}>{ch}</Text>)}</Text>
+          <Text color={fg}>{runs.map(([ch, color, faint], i) => <Text key={`${i}`} color={color} bold={color === fg} dimColor={faint}>{ch}</Text>)}</Text>
           <Box width={4} justifyContent="flex-end"><Text color={fg} bold>{`${Math.round(pct)}%`}</Text></Box>
           {typeof right === 'string' ? <Text {...dim} wrap="truncate">{right}</Text> : right}
         </Box>
@@ -1096,6 +1103,7 @@ export const register: Register = (on, options) => {
           {flag && <Text color={p!.critical ? theme.danger : theme.warn} bold>{' ▲'}</Text>}
         </Box>,
         p && { at: p.expected, glyph: '◆' },
+        p?.projected,
       )
     }
 

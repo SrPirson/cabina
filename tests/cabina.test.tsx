@@ -155,7 +155,9 @@ test('ritmo de los límites: marca de ritmo uniforme y aviso si se agota antes d
   const now = Date.parse('2026-10-27T12:00:00Z')
   const in2h = new Date(now + 2 * 3_600_000).toISOString()
   // Pasadas 3 de 5 horas: a ritmo uniforme iría por el 60 %.
-  expect(pace({ kind: 'five_hour', percentUsed: 30, resetsAt: in2h }, now)).toEqual({ expected: 60, runsOutIn: undefined, critical: false })
+  expect(pace({ kind: 'five_hour', percentUsed: 30, resetsAt: in2h }, now)).toEqual({ expected: 60, projected: 50, runsOutIn: undefined, critical: false })
+  // 70 % en 3 de 5 horas: al reinicio iría por encima del 100 %, se queda en 100.
+  expect(pace({ kind: 'five_hour', percentUsed: 70, resetsAt: in2h }, now)?.projected).toBe(100)
   // 90 % en 3 horas: el 10 % que queda dura 20 minutos, antes del reinicio.
   expect(pace({ kind: 'five_hour', percentUsed: 90, resetsAt: in2h }, now)?.runsOutIn).toBe(20 * 60_000)
   // 20 minutos es menos de una décima de 5 horas: crítico. Con 70 % se agota en 1h 17m: solo ritmo alto.
