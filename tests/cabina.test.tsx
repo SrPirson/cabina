@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { agentUsage, dayKey, externalAgent, planLabel, historyTotals, pace, rollLimit, patchStat, prettyModel, relPath, shortPath, shortstat, spark, span, statusText, tokens } from '../hooks/register'
-import { themeOf, toneOf } from '../hooks/themes'
+import { aheadOf, surfaceOf, themeOf, toneOf } from '../hooks/themes'
 
 test('formatos', async () => {
   expect(prettyModel('claude-opus-5-5')).toBe('Opus 5.5')
@@ -518,4 +518,43 @@ test('los límites de otra sesión de la misma cuenta se adoptan si son más nue
   store.limits = { at: clock.now() + 1, account: 'otra@x.com', limits: five(99) }
   await $.classic.PostCompact({ trigger: 'manual', compact_summary: '' } as never)
   expect(await shown()).toBe('38%')
+})
+
+test('con fondo claro, la previsión de un límite se ve: un tono más suave del color del tema, sin atenuar', { options: { background: 'light', theme: 'github' } }, async ($, on) => {
+  const now = Date.parse('2026-10-27T12:00:00Z')
+  on('clock.now', () => ({ value: now }))
+  on('ui.status', () => ({ value: undefined }) as never)
+  on('session.measure', () => ({ changed: [] }) as never)
+  // Lo que session.start pregunta al motor, respondido en blanco: deja la hora puesta en el panel.
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: {} }) as never)
+  on('settings.read', () => ({ value: {} }) as never)
+  on('process.run', () => ({ value: { exitCode: 1, stdout: '', stderr: '' } }) as never)
+  on('fs.read', () => ({ value: '{}' }) as never)
+  on('http.fetch', () => ({ value: { status: 404, ok: false, headers: {}, text: '' } }))
+  on('session.cwd', () => ({ value: '/p' }))
+  on('session.model', () => ({ value: 'claude-opus-5-5' }))
+  on('session.turns', () => ({ value: 0 }))
+  on('session.usage', () => ({ value: { context: { tokens: 0, window: 0 }, rateLimits: [] } }) as never)
+  on('clock.every', () => ({ value: {} }) as never)
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  // 30 % en 3 de 5 horas: al reinicio iría por el 50 %.
+  await $.session.measure({
+    context: { tokens: 1, window: 100, percent: 1 }, changed: [],
+    rateLimits: [{ kind: 'five_hour', percentUsed: 30, resetsAt: new Date(now + 2 * 3_600_000).toISOString() }],
+  } as never)
+  const ui = await $.ui.mount({
+    plugin: 'cabina', component: 'Pane', requestId: 'cabina', surface: 'terminal',
+    props: { title: 'Cabina', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
+  })
+  // Sin dimColor (sobre claro se perdía): el verde del tema fundido a medias con el fondo pintado.
+  const theme = themeOf('github', 'light', true)
+  const want = aheadOf(theme.ok, surfaceOf('github', 'light')!.bg)
+  const runs = await ui.findAll({ type: 'Text', text: /^━+$/ })
+  const ahead = runs.find(r => r.props.color === want)
+  expect(ahead).toBeDefined()
+  expect(ahead?.props.dimColor).toBeUndefined()
+  expect(runs.some(r => r.props.color === theme.ok)).toBe(true)
+  await ui.unmount()
 })

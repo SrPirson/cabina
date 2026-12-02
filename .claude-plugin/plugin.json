@@ -12,7 +12,7 @@
     "layout": {
       "type": "string",
       "title": "Vista / Layout",
-      "description": "panel = the full pane on the right; compact = one line under the prompt (/cabina still opens the pane)",
+      "description": "panel = the full pane on the right; compact = a short summary above the prompt, at any width (/cabina still opens the pane)",
       "options": ["panel", "compact"],
       "default": "panel"
     },

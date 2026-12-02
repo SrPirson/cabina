@@ -106,6 +106,26 @@ export const surfaceOf = (themeId: string, background: string): Surface | undefi
     : { mode: 'light', bg, fg: '#1f2328', sub: '#545d68', muted: '#c4c9d0' }
 }
 
+// Botón con fondo (– □ de la cabecera): un gris suave que se nota sobre el fondo y texto ≥ 7:1 sobre él.
+export const CHIP: Record<Mode, { bg: string; fg: string }> = {
+  dark: { bg: '#3c3c3c', fg: '#f0f0f0' },
+  light: { bg: '#d0d7de', fg: '#1f2328' },
+}
+
+// a fundido con b en la proporción t (0 = a, 1 = b), los dos #rrggbb.
+export const mix = (a: string, b: string, t: number) =>
+  '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')
+
+// La previsión de un límite: el color de la barra medio fundido con el fondo, para que se lea como «aún no»,
+// sin bajar de 2:1 sobre él. 3:1 no deja margen en los temas claros cuyo color ya ronda ese mínimo.
+export const aheadOf = (color: string, bg: string) => {
+  for (let t = 0.5; t > 0.01; t -= 0.05) {
+    const c = mix(color, bg, t)
+    if (contrast(c, bg) >= 2) return c
+  }
+  return color
+}
+
 // Contraste WCAG 2.x entre dos colores #rrggbb, de 1 a 21.
 export const contrast = (a: string, b: string) => {
   const lum = (hex: string) => {

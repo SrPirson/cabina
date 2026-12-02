@@ -4,7 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { AgentStat, LogEntry, RateLimit, Snapshot, Strings } from '../types'
 import { BUILT_IN, ENDONYM, fill, normalize, parseStrings, translatePrompt } from './i18n'
 import { span } from './span'
-import { BACKGROUNDS, isThemeId, surfaceOf, THEME_IDS, themeName, themeOf, toneOf } from './themes'
+import { aheadOf, BACKGROUNDS, CHIP, isThemeId, NEUTRAL_BG, surfaceOf, THEME_IDS, themeName, themeOf, toneOf } from './themes'
 
 const PANE = 'cabina'
 const EMPTY: Snapshot = {
@@ -469,9 +469,9 @@ export const register: Register = (on, options) => {
   const surface = surfaceOf(themeId, background)
   // Presupuesto diario en dólares; vacío o 0, sin presupuesto.
   const budget = Number(String(options.daily_budget ?? '').replace(',', '.')) || 0
-  // Vista reducida: sin panel al empezar, todo en la línea de estado (que entonces va siempre).
+  // Vista reducida: sin panel al empezar; su resumen va en la franja encima del prompt, y sobra la línea de estado.
   const compact = options.layout === 'compact'
-  const statusLine = compact || options.status_line !== false
+  const statusLine = !compact && options.status_line !== false
   const showAccount = options.show_account !== false
   let lastMode: string | undefined
 
@@ -516,8 +516,13 @@ export const register: Register = (on, options) => {
       }
     })
     void addHistory($, 0)
-    if (compact) await refreshStatus($, statusLine)
-    else void $.ui.open(OPEN).then(() => refreshStatus($, statusLine)).catch(() => undefined)
+    // Guardar la vista recarga el mod con el panel aún abierto: al entrar en reducida se cierra aquí.
+    const prevLayout = (await readSnap($)).layout
+    await patch($, { layout: compact ? 'compact' : 'panel' })
+    if (compact) {
+      if (prevLayout !== 'compact') await $.ui.close({ id: PANE }).catch(() => undefined)
+      $.ui.status(undefined)
+    } else void $.ui.open(OPEN).then(() => refreshStatus($, statusLine)).catch(() => undefined)
 
     return next(e)
   })
@@ -854,9 +859,11 @@ export const register: Register = (on, options) => {
     return {}
   })
 
-  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+  // El panel, y en vista reducida su resumen en la franja de encima del prompt, a cualquier anchura de terminal.
+  on('ui.render', { component: ['Pane', 'AbovePrompt'] }, async ($, e, next) => {
+    if (e.component === 'Pane' ? e.requestId !== PANE : !compact || e.props.hasSurvey) return next(e)
     // Ajustes: otra vista del mismo panel. Un segundo panel se abría como pestaña oculta.
-    if ((await read($, view)) === 'settings') {
+    if (e.component === 'Pane' && (await read($, view)) === 'settings') {
       const ui = $.ui.resolve(e)
       const { Box, Text, Button } = ui
       const t = await read($, text)
@@ -876,7 +883,7 @@ export const register: Register = (on, options) => {
       // Opciones de /config que se encienden y apagan aquí, como los apartados.
       const flags = [
         { value: 'show_account', label: t.optAccount, on: showAccount },
-        // En vista reducida la línea de estado no se puede apagar: es lo único que se ve.
+        // En vista reducida no hay línea de estado: la franja ya lo enseña.
         ...(compact ? [] : [{ value: 'status_line', label: t.optStatus, on: statusLine }]),
         { value: 'track_hooks', label: t.optHooks, on: trackHooks },
       ].map(f => ({ ...f, label: `${f.on ? '✓' : '○'} ${f.label}` }))
@@ -888,11 +895,8 @@ export const register: Register = (on, options) => {
         { value: 'panel', label: t.layoutPanel },
         { value: 'compact', label: t.layoutCompact },
       ]
-      // Pasar a reducida cierra el panel; a panel, la recarga del mod lo abre en session.start.
-      const pickLayout = async (value: string) => {
-        await saveOrToast($, 'layout', value)
-        if (value === 'compact') await $.ui.close({ id: PANE })
-      }
+      // Guardar recarga el mod: session.start cierra el panel (reducida) o lo abre (panel).
+      const pickLayout = (value: string) => saveOrToast($, 'layout', value)
       const backgrounds = [
         { value: 'auto', label: t.bgAuto },
         { value: 'dark', label: t.bgDark },
@@ -992,7 +996,11 @@ export const register: Register = (on, options) => {
       return (
         <Box flexDirection="column" gap={1}>
           {body}
-          <Button key="close" label={t.close} onPress={() => void update($, view, () => 'main')} />
+          {/* En vista reducida, el panel solo se abrió para los ajustes: cerrarlos lo cierra. */}
+          <Button key="close" label={t.close} onPress={async () => {
+            await update($, view, () => 'main')
+            if (compact) await $.ui.close({ id: PANE })
+          }} />
         </Box>
       )
     }
@@ -1014,7 +1022,12 @@ export const register: Register = (on, options) => {
     const muted = surface?.muted ?? 'inactive'
     // Texto secundario: gris con contraste medido sobre un fondo pintado; atenuado sobre el de la terminal.
     const dim = surface ? { color: surface.sub } : { dimColor: true as const }
-    const theme = themeOf(themeId, surface?.mode ?? (s.termLight ? 'light' : 'dark'), surface !== undefined)
+    const mode = surface?.mode ?? (s.termLight ? 'light' : 'dark')
+    const theme = themeOf(themeId, mode, surface !== undefined)
+    // La previsión se funde con el fondo: el de la terminal no se sabe, se mide sobre uno neutro. Los colores
+    // con nombre de Claude Code (clásico sin fondo) no se pueden fundir: se toman sus equivalentes en hex.
+    const aheadTone = (pct: number) =>
+      aheadOf(toneOf(theme.ok.startsWith('#') ? theme : themeOf('classic', mode, true), pct), surface?.bg ?? NEUTRAL_BG[mode])
     const t = await read($, text)
     const limitLabel: Record<string, string> = { five_hour: t.h5, seven_day: t.d7, spend_limit: t.spend }
     const lastLabel = t.last.charAt(0).toUpperCase() + t.last.slice(1)
@@ -1045,7 +1058,8 @@ export const register: Register = (on, options) => {
       )
     }
 
-    // Barra con una marca opcional (◆ ritmo uniforme, ┃ autocompactado) y, con `ahead`, la previsión en tenue;
+    // Barra con una marca opcional (◆ ritmo uniforme, ┃ autocompactado) y, con `ahead`, la previsión en un tono
+    // más suave del mismo color (aheadOf: atenuada con dimColor se perdía sobre fondos claros);
     // las celdas seguidas del mismo color van juntas.
     const gauge = (label: string, pct: number, right: string | JSX.Element, mark?: { at: number; glyph: string }, ahead?: number) => {
       // Medias celdas: la última, si va a medias, es ╸ (mitad izquierda).
@@ -1053,22 +1067,22 @@ export const register: Register = (on, options) => {
       const full = Math.floor(halves / 2)
       const markAt = mark ? Math.min(barWidth - 1, Math.max(0, Math.floor((mark.at / 100) * barWidth))) : -1
       const aheadEnd = ahead === undefined ? 0 : Math.round((Math.min(100, ahead) / 100) * barWidth)
-      // [texto, color, tenue]
-      const runs: [string, string | undefined, boolean][] = []
+      // [texto, color]
+      const runs: [string, string | undefined][] = []
       for (let i = 0; i < barWidth; i++) {
-        const [ch, color, faint]: [string, string | undefined, boolean] = i === markAt ? [mark!.glyph, fg, false]
-          : i === full && halves % 2 ? ['╸', toneOf(theme, pct), false]
-          : i < full ? ['━', toneOf(theme, pct), false]
-          : i < aheadEnd ? ['━', toneOf(theme, pct), true]
-          : ['━', muted, false]
+        const [ch, color]: [string, string | undefined] = i === markAt ? [mark!.glyph, fg]
+          : i === full && halves % 2 ? ['╸', toneOf(theme, pct)]
+          : i < full ? ['━', toneOf(theme, pct)]
+          : i < aheadEnd ? ['━', aheadTone(pct)]
+          : ['━', muted]
         const last = runs[runs.length - 1]
-        if (last && last[1] === color && last[2] === faint) last[0] += ch
-        else runs.push([ch, color, faint])
+        if (last && last[1] === color) last[0] += ch
+        else runs.push([ch, color])
       }
       return (
         <Box flexDirection="row" gap={1}>
           <Box width={labelWidth}><Text {...dim} wrap="truncate">{label}</Text></Box>
-          <Text color={fg}>{runs.map(([ch, color, faint], i) => <Text key={`${i}`} color={color} bold={color === fg} dimColor={faint}>{ch}</Text>)}</Text>
+          <Text color={fg}>{runs.map(([ch, color], i) => <Text key={`${i}`} color={color} bold={color === fg}>{ch}</Text>)}</Text>
           <Box width={4} justifyContent="flex-end"><Text color={fg} bold>{`${Math.round(pct)}%`}</Text></Box>
           {typeof right === 'string' ? <Text {...dim} wrap="truncate">{right}</Text> : right}
         </Box>
@@ -1084,6 +1098,9 @@ export const register: Register = (on, options) => {
       </Box>
     )
 
+    // «en espera» solo con sitio: el interruptor de vista no debe cortar el modelo; el ● ya dice si trabaja.
+    const modelWidth = 2 + (prettyModel(liveModel) || '—').length + (liveEffort ? 3 + liveEffort.length : 0)
+    const roomy = e.props.bodyColumns >= modelWidth + 2 + t.idle.length + 2 + t.side.length + t.bottom.length + 4
     const header = (
       <Box flexDirection="row" justifyContent="space-between" gap={1}>
         <Box flexShrink={1}>
@@ -1094,12 +1111,33 @@ export const register: Register = (on, options) => {
             {s.permissionMode && s.permissionMode !== 'default' && <Text color={theme.warn}>{` · ${s.permissionMode}`}</Text>}
           </Text>
         </Box>
-        {busy ? (
-          <Box flexDirection="row" flexShrink={0}>
-            {s.tool && <Text color={theme.accent}>{`${s.tool} · `}</Text>}
-            {clock('busy', { since: s.busySince ?? s.now }, theme.accent)}
+        <Box flexDirection="row" gap={2} flexShrink={0}>
+          {busy ? (
+            <Box flexDirection="row">
+              {s.tool && <Text color={theme.accent}>{`${s.tool} · `}</Text>}
+              {clock('busy', { since: s.busySince ?? s.now }, theme.accent)}
+            </Box>
+          ) : roomy && <Text color={muted}>{t.idle}</Text>}
+          {/* Dónde va Cabina, como un interruptor: la activa, resaltada; la otra se pulsa. Sin iconos: ▐ y ▄
+              no se dibujan igual en todas las terminales (en Warp, una raya y un punto). */}
+          <Box flexDirection="row">
+            {([['panel', t.side], ['compact', t.bottom]] as const).map(([value, word]) => {
+              const label = ` ${word} `
+              if ((value === 'compact') === compact) {
+                return <Text key={value} color={CHIP[mode].fg} backgroundColor={CHIP[mode].bg} bold>{label}</Text>
+              }
+              return (
+                <Button key={`to-${value}`} plain onPress={async () => {
+                  // Abierto aquí (una pulsación) se coloca a cualquier anchura; el de session.start, no.
+                  if (value === 'panel') await $.ui.open(OPEN)
+                  await saveOrToast($, 'layout', value)
+                }}>
+                  <Text color={fg}>{label}</Text>
+                </Button>
+              )
+            })}
           </Box>
-        ) : <Text color={muted}>{t.idle}</Text>}
+        </Box>
       </Box>
     )
 
@@ -1131,16 +1169,23 @@ export const register: Register = (on, options) => {
     }
 
     // Encima del prompt (fuera de pantalla completa) no hay sitio: un resumen de 8 filas como mucho.
-    if (e.props.placement === 'inline') {
+    if (e.component === 'AbovePrompt' || e.props.placement === 'inline') {
       return (
         <Box flexDirection="column">
           {header}
           {ctxGauge}
           {s.limits.map(l => limitGauge(l, true))}
-          <Text {...dim} wrap="truncate">
-            {[s.costUsd === undefined ? '' : `$${s.costUsd.toFixed(2)}`, s.lastTurn ? `+$${s.lastTurn.costUsd.toFixed(2)}` : '', s.branch ? `⎇ ${s.branch}` : '', s.account ? `@ ${s.account}` : '']
-              .filter(Boolean).join(' · ')}
-          </Text>
+          <Box flexDirection="row" justifyContent="space-between" gap={1}>
+            <Box flexShrink={1}>
+              <Text {...dim} wrap="truncate">
+                {[s.costUsd === undefined ? '' : `$${s.costUsd.toFixed(2)}`, s.lastTurn ? `+$${s.lastTurn.costUsd.toFixed(2)}` : '', s.branch ? `⎇ ${s.branch}` : '', s.account ? `@ ${s.account}` : '']
+                  .filter(Boolean).join(' · ')}
+              </Text>
+            </Box>
+            <Button key="settings" plain onPress={() => void openSettings($)}>
+              <Text {...dim}>{`⚙ ${t.settings}`}</Text>
+            </Button>
+          </Box>
         </Box>
       )
     }

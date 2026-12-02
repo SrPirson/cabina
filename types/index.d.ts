@@ -86,6 +86,8 @@ export type Snapshot = {
   termLight?: boolean
   turnCostStart?: number
   schema?: number
+  // Vista con la que arrancó el mod la última vez: al pasar a reducida, la recarga cierra el panel.
+  layout?: 'panel' | 'compact'
   version?: string
   latest?: string
   updating?: 'running' | 'done'
@@ -105,7 +107,7 @@ export type Strings = {
   updated: string
   bypassed: string; runsOut: string; paceHigh: string; paceCritical: string; confirm: string; today: string; secLog: string; models: string; cache: string
   account: string; switched: string; all: string
-  options: string; optAccount: string; optStatus: string; optHooks: string; budget: string; budgetHint: string; layout: string; layoutPanel: string; layoutCompact: string
+  options: string; optAccount: string; optStatus: string; optHooks: string; budget: string; budgetHint: string; layout: string; layoutPanel: string; layoutCompact: string; side: string; bottom: string
 }
 
 declare module 'claude-code' {

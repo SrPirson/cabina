@@ -125,11 +125,13 @@ test('Opciones y Presupuesto se cambian desde Ajustes', { options: { status_line
   await ui.unmount()
 })
 
-test('vista reducida: no abre el panel al empezar y va a la línea de estado', { options: { layout: 'compact', status_line: false } }, async ($, on) => {
+test('vista reducida: cierra el panel que siguiera abierto y no lo abre', { options: { layout: 'compact', status_line: false } }, async ($, on) => {
   const opened: unknown[] = []
   const status: unknown[] = []
   on('ui.open', (_, e) => { opened.push(e); return { value: { isPlaced: true } } })
+  const closed: string[] = []
   on('ui.status', (_, e) => { status.push(e); return { value: undefined } as never })
+  on('ui.close', (_, e) => { closed.push(e.id); return { value: undefined } as never })
   // Lo que session.start pregunta al motor, respondido en blanco.
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', () => ({ value: {} }) as never)
@@ -146,15 +148,44 @@ test('vista reducida: no abre el panel al empezar y va a la línea de estado', {
   on('ui.panes', () => ({ value: [] }) as never)
   await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
   expect(opened.length).toBe(0)
-  expect(status.length).toBeGreaterThan(0)
+  expect(closed).toEqual(['cabina'])
+  // La franja lo enseña: la línea de estado se vacía.
+  expect(status).toEqual([{ text: undefined }])
 })
 
-test('elegir la vista en Ajustes la guarda, y la reducida cierra el panel', async ($, on) => {
-  const saved: Record<string, unknown> = {}
+test('vista reducida: el resumen va en la franja de encima del prompt', { options: { layout: 'compact' } }, async $ => {
+  const ui = await $.ui.mount({
+    plugin: 'cabina', component: 'AbovePrompt', requestId: 'cabina', surface: 'terminal',
+    props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 100, scroll: { offset: 0, bodyRows: 10 }, view: {} },
+  } as never)
+  expect(await ui.find({ type: 'Text', text: /^Context$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^USAGE$/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('vista reducida: ⚙ Ajustes abre los ajustes, y cerrarlos cierra el panel', { options: { layout: 'compact' } }, async ($, on) => {
+  const opened: unknown[] = []
   const closed: string[] = []
+  on('ui.open', (_, e) => { opened.push(e); return { value: { isPlaced: true } } })
+  on('ui.close', (_, e) => { closed.push(e.id); return { value: undefined } as never })
+  const band = await $.ui.mount({
+    plugin: 'cabina', component: 'AbovePrompt', requestId: 'cabina', surface: 'terminal',
+    props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 100, scroll: { offset: 0, bodyRows: 10 }, view: {} },
+  } as never)
+  await band.press({ key: 'settings' })
+  expect(opened.length).toBe(1)
+  await band.unmount()
+  const pane = await $.ui.mount({ ...SETTINGS, surface: 'terminal' })
+  expect(await pane.find({ key: 'theme' })).toBeDefined()
+  await pane.press({ key: 'close' })
+  expect(closed).toEqual(['cabina'])
+  await pane.unmount()
+})
+
+test('elegir la vista en Ajustes la guarda', async ($, on) => {
+  const saved: Record<string, unknown> = {}
   on('config.list', () => ({ value: [{ key: 'cabina.layout', label: 'layout' }] }) as never)
   on('ui.open', () => ({ value: { isPlaced: true } }))
-  on('ui.close', (_, e) => { closed.push(e.id); return { value: undefined } as never })
   on('config.set', (_, e) => {
     saved[e.key] = e.value
     return { value: e.value } as never
@@ -163,6 +194,43 @@ test('elegir la vista en Ajustes la guarda, y la reducida cierra el panel', asyn
   await ui.press({ key: 'settings' })
   await ui.select({ key: 'layout', value: 'compact' })
   expect(saved['cabina.layout']).toBe('compact')
-  expect(closed).toEqual(['cabina'])
   await ui.unmount()
+})
+
+test('– pasa el panel a reducida', async ($, on) => {
+  const saved: Record<string, unknown> = {}
+  on('config.list', () => ({ value: [{ key: 'cabina.layout', label: 'layout' }] }) as never)
+  on('config.set', (_, e) => { saved[e.key] = e.value; return { value: e.value } as never })
+  const ui = await $.ui.mount({ ...SETTINGS, surface: 'terminal' })
+  expect(await ui.find({ key: 'to-panel' })).toBeUndefined()
+  await ui.press({ key: 'to-compact' })
+  expect(saved['cabina.layout']).toBe('compact')
+  await ui.unmount()
+})
+
+test('□ en reducida abre el panel y lo guarda como completo', { options: { layout: 'compact' } }, async ($, on) => {
+  const saved: Record<string, unknown> = {}
+  const opened: unknown[] = []
+  on('config.list', () => ({ value: [{ key: 'cabina.layout', label: 'layout' }] }) as never)
+  on('config.set', (_, e) => { saved[e.key] = e.value; return { value: e.value } as never })
+  on('ui.open', (_, e) => { opened.push(e); return { value: { isPlaced: true } } })
+  const band = await $.ui.mount({
+    plugin: 'cabina', component: 'AbovePrompt', requestId: 'cabina', surface: 'terminal',
+    props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 100, scroll: { offset: 0, bodyRows: 10 }, view: {} },
+  } as never)
+  expect(await band.find({ key: 'to-compact' })).toBeUndefined()
+  await band.press({ key: 'to-panel' })
+  expect(opened.length).toBe(1)
+  expect(saved['cabina.layout']).toBe('panel')
+  await band.unmount()
+})
+
+test('en un panel estrecho el interruptor de vista no corta el modelo: se oculta «idle»', async $ => {
+  // Sin modelo en el test («—»): el interruptor y «idle» piden unas 25 columnas.
+  for (const [bodyColumns, idle] of [[60, true], [24, false]] as const) {
+    const ui = await $.ui.mount({ ...SETTINGS, surface: 'terminal', props: { ...SETTINGS.props, bodyColumns } })
+    expect(await ui.find({ key: 'to-compact' })).toBeDefined()
+    expect((await ui.find({ type: 'Text', text: /^idle$/ })) !== undefined).toBe(idle)
+    await ui.unmount()
+  }
 })
