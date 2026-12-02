@@ -469,7 +469,9 @@ export const register: Register = (on, options) => {
   const surface = surfaceOf(themeId, background)
   // Presupuesto diario en dólares; vacío o 0, sin presupuesto.
   const budget = Number(String(options.daily_budget ?? '').replace(',', '.')) || 0
-  const statusLine = options.status_line !== false
+  // Vista reducida: sin panel al empezar, todo en la línea de estado (que entonces va siempre).
+  const compact = options.layout === 'compact'
+  const statusLine = compact || options.status_line !== false
   const showAccount = options.show_account !== false
   let lastMode: string | undefined
 
@@ -514,7 +516,8 @@ export const register: Register = (on, options) => {
       }
     })
     void addHistory($, 0)
-    void $.ui.open(OPEN).then(() => refreshStatus($, statusLine)).catch(() => undefined)
+    if (compact) await refreshStatus($, statusLine)
+    else void $.ui.open(OPEN).then(() => refreshStatus($, statusLine)).catch(() => undefined)
 
     return next(e)
   })
@@ -873,12 +876,22 @@ export const register: Register = (on, options) => {
       // Opciones de /config que se encienden y apagan aquí, como los apartados.
       const flags = [
         { value: 'show_account', label: t.optAccount, on: showAccount },
-        { value: 'status_line', label: t.optStatus, on: statusLine },
+        // En vista reducida la línea de estado no se puede apagar: es lo único que se ve.
+        ...(compact ? [] : [{ value: 'status_line', label: t.optStatus, on: statusLine }]),
         { value: 'track_hooks', label: t.optHooks, on: trackHooks },
       ].map(f => ({ ...f, label: `${f.on ? '✓' : '○'} ${f.label}` }))
       const flip = (field: string) => {
         const f = flags.find(x => x.value === field)
         if (f) void saveOrToast($, field, !f.on)
+      }
+      const layouts = [
+        { value: 'panel', label: t.layoutPanel },
+        { value: 'compact', label: t.layoutCompact },
+      ]
+      // Pasar a reducida cierra el panel; a panel, la recarga del mod lo abre en session.start.
+      const pickLayout = async (value: string) => {
+        await saveOrToast($, 'layout', value)
+        if (value === 'compact') await $.ui.close({ id: PANE })
       }
       const backgrounds = [
         { value: 'auto', label: t.bgAuto },
@@ -913,6 +926,8 @@ export const register: Register = (on, options) => {
                   if (deny) void $.ui.toast(deny)
                 }} />
             )}
+            <ui.Select key="layout" label={t.layout} options={layouts} value={compact ? 'compact' : 'panel'}
+              onSelect={value => void pickLayout(value)} />
             <ui.Select key="theme" label={t.theme} options={themes} value={themeId}
               onSelect={value => void saveOrToast($, 'theme', value)} />
             <ui.Select key="background" label={t.background} options={backgrounds} value={background}
@@ -932,6 +947,14 @@ export const register: Register = (on, options) => {
               {languages.filter(l => l.value !== 'custom').map(l => (
                 <Button key={`lang-${l.value}`} plain onPress={() => void saveOrToast($, 'language', l.value)}>
                   {`${l.value === langOption ? '●' : '○'} ${l.label}`}
+                </Button>
+              ))}
+            </Box>
+            <Box flexDirection="column">
+              <Text bold>{t.layout}</Text>
+              {layouts.map(l => (
+                <Button key={`layout-${l.value}`} plain onPress={() => void pickLayout(l.value)}>
+                  {`${l.value === (compact ? 'compact' : 'panel') ? '●' : '○'} ${l.label}`}
                 </Button>
               ))}
             </Box>

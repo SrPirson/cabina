@@ -105,7 +105,7 @@ export type Strings = {
   updated: string
   bypassed: string; runsOut: string; paceHigh: string; paceCritical: string; confirm: string; today: string; secLog: string; models: string; cache: string
   account: string; switched: string; all: string
-  options: string; optAccount: string; optStatus: string; optHooks: string; budget: string; budgetHint: string
+  options: string; optAccount: string; optStatus: string; optHooks: string; budget: string; budgetHint: string; layout: string; layoutPanel: string; layoutCompact: string
 }
 
 declare module 'claude-code' {

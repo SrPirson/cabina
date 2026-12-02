@@ -124,3 +124,45 @@ test('Opciones y Presupuesto se cambian desde Ajustes', { options: { status_line
   expect(saved['cabina.daily_budget']).toBe('')
   await ui.unmount()
 })
+
+test('vista reducida: no abre el panel al empezar y va a la línea de estado', { options: { layout: 'compact', status_line: false } }, async ($, on) => {
+  const opened: unknown[] = []
+  const status: unknown[] = []
+  on('ui.open', (_, e) => { opened.push(e); return { value: { isPlaced: true } } })
+  on('ui.status', (_, e) => { status.push(e); return { value: undefined } as never })
+  // Lo que session.start pregunta al motor, respondido en blanco.
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: {} }) as never)
+  on('settings.read', () => ({ value: {} }) as never)
+  on('process.run', () => ({ value: { exitCode: 1, stdout: '', stderr: '' } }) as never)
+  on('fs.read', () => ({ value: '{}' }) as never)
+  on('http.fetch', () => ({ value: { status: 404, ok: false, headers: {}, text: '' } }))
+  on('session.cwd', () => ({ value: '/p' }))
+  on('session.model', () => ({ value: 'claude-opus-5-5' }))
+  on('session.turns', () => ({ value: 0 }))
+  on('session.usage', () => ({ value: { context: { tokens: 0, window: 0 }, rateLimits: [] } }) as never)
+  on('clock.now', () => ({ value: 0 }))
+  on('clock.every', () => ({ value: {} }) as never)
+  on('ui.panes', () => ({ value: [] }) as never)
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  expect(opened.length).toBe(0)
+  expect(status.length).toBeGreaterThan(0)
+})
+
+test('elegir la vista en Ajustes la guarda, y la reducida cierra el panel', async ($, on) => {
+  const saved: Record<string, unknown> = {}
+  const closed: string[] = []
+  on('config.list', () => ({ value: [{ key: 'cabina.layout', label: 'layout' }] }) as never)
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.close', (_, e) => { closed.push(e.id); return { value: undefined } as never })
+  on('config.set', (_, e) => {
+    saved[e.key] = e.value
+    return { value: e.value } as never
+  })
+  const ui = await $.ui.mount({ ...SETTINGS, surface: 'terminal' })
+  await ui.press({ key: 'settings' })
+  await ui.select({ key: 'layout', value: 'compact' })
+  expect(saved['cabina.layout']).toBe('compact')
+  expect(closed).toEqual(['cabina'])
+  await ui.unmount()
+})

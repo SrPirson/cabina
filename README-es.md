@@ -130,6 +130,7 @@ Abre **⚙ Ajustes** al pie del panel o escribe `/cabina config`. Cada cambio se
 
 | Ajuste | Valores | Por defecto |
 | --- | --- | --- |
+| Vista | `panel` (panel derecho), `compact` (una línea bajo el prompt; `/cabina` sigue abriendo el panel) | `panel` |
 | Idioma | `auto`, `es`, `en`, `pt`, `fr`, `de`, `it`, `custom` | `auto` |
 | Otro idioma | cualquier nombre o código de idioma, con `custom` | — |
 | Tema | ver [Temas](#temas) | `classic` |

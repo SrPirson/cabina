@@ -130,6 +130,7 @@ Open **⚙ Settings** at the bottom of the pane, or run `/cabina config`. Every 
 
 | Setting | Values | Default |
 | --- | --- | --- |
+| Layout | `panel` (right-hand pane), `compact` (one line under the prompt; `/cabina` still opens the pane) | `panel` |
 | Language | `auto`, `es`, `en`, `pt`, `fr`, `de`, `it`, `custom` | `auto` |
 | Other language | any language name or code, used with `custom` | — |
 | Theme | see [Themes](#themes) | `classic` |

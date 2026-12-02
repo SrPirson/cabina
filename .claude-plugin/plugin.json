@@ -9,6 +9,13 @@
   "keywords": ["pane", "dashboard", "status", "usage", "cost", "rate-limits", "themes", "i18n"],
   "types": "./types/index.d.ts",
   "userConfig": {
+    "layout": {
+      "type": "string",
+      "title": "Vista / Layout",
+      "description": "panel = the full pane on the right; compact = one line under the prompt (/cabina still opens the pane)",
+      "options": ["panel", "compact"],
+      "default": "panel"
+    },
     "language": {
       "type": "string",
       "title": "Idioma / Language",
