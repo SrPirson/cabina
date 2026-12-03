@@ -226,7 +226,7 @@ test('□ en reducida abre el panel y lo guarda como completo', { options: { lay
   await band.unmount()
 })
 
-test('Lateral sin pantalla completa guarda la vista y lanza /tui fullscreen', { options: { layout: 'compact' } }, async ($, on) => {
+test('Lateral sin pantalla completa guarda la vista y no reinicia Claude Code', { options: { layout: 'compact' } }, async ($, on) => {
   const saved: Record<string, unknown> = {}
   const ran: string[] = []
   on('config.list', () => ({ value: [{ key: 'cabina.layout', label: 'layout' }] }) as never)
@@ -240,22 +240,7 @@ test('Lateral sin pantalla completa guarda la vista y lanza /tui fullscreen', { 
   } as never)
   await band.press({ key: 'to-panel' })
   expect(saved['cabina.layout']).toBe('panel')
-  expect(ran).toEqual(['tui fullscreen'])
-  await band.unmount()
-})
-
-test('Lateral ya en pantalla completa no lanza /tui', { options: { layout: 'compact' } }, async ($, on) => {
-  const ran: string[] = []
-  on('config.list', () => ({ value: [{ key: 'cabina.layout', label: 'layout' }] }) as never)
-  on('config.set', (_, e) => ({ value: e.value }) as never)
-  on('ui.open', () => ({ value: { isPlaced: true } }))
-  on('command.run', (_, e) => { ran.push(e.command); return { text: '' } as never })
-  const band = await $.ui.mount({
-    plugin: 'cabina', component: 'AbovePrompt', requestId: 'cabina', surface: 'terminal',
-    viewport: { columns: 200, rows: 50, isFullscreen: true },
-    props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 100, scroll: { offset: 0, bodyRows: 10 }, view: {} },
-  } as never)
-  await band.press({ key: 'to-panel' })
+  // /tui reinicia Claude Code, y por SSH desde Windows ni siquiera lo activa: el mod no lo lanza.
   expect(ran).toEqual([])
   await band.unmount()
 })

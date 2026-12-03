@@ -286,10 +286,6 @@ const pressCompact = async ($: EngineInterface) => {
     .catch(err => $.ui.toast(`Cabina: ${err instanceof Error ? err.message : String(err)}`))
 }
 
-// Sin el renderizador a pantalla completa el panel nunca acopla a la derecha. /tui reinicia Claude Code y retoma la sesión.
-const toFullscreen = ($: EngineInterface) => $.command.run({ command: 'tui', args: 'fullscreen' } as never)
-  .catch(err => $.ui.toast(`Cabina: ${err instanceof Error ? err.message : String(err)}`))
-
 const refreshUsage = async ($: EngineInterface) => {
   // El desglose «summary» es local y gratis: de él sale dónde salta el autocompactado.
   const u = await $.session.usage({ breakdown: 'summary' })
@@ -1137,7 +1133,6 @@ export const register: Register = (on, options) => {
                   // Abierto aquí (una pulsación) se coloca a cualquier anchura; el de session.start, no.
                   if (value === 'panel') await $.ui.open(OPEN)
                   await saveOrToast($, 'layout', value)
-                  if (value === 'panel' && e.surface === 'terminal' && e.viewport?.isFullscreen === false) await toFullscreen($)
                 }}>
                   <Text color={fg}>{label}</Text>
                 </Button>

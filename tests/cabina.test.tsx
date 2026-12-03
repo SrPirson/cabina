@@ -303,7 +303,7 @@ test('encima del prompt sin pantalla completa: dice cómo activarla', async $ =>
     viewport: { columns: 200, rows: 50, isFullscreen: false },
     props: { title: 'Cabina', isFocused: false, bodyColumns: 120, placement: 'inline', scroll: { offset: 0, bodyRows: 8 }, view: {} },
   })
-  expect(await ui.find({ type: 'Text', text: '▲ The side pane needs fullscreen: type /tui fullscreen' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '▲ The side pane needs fullscreen (/tui fullscreen; not over SSH from Windows)' })).toBeDefined()
   await ui.unmount()
 })
 
