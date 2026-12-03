@@ -23,7 +23,7 @@ const Elapsed: ClientModule<Props, { ref: Ref }> = (props, surface) => {
     })
   }
   const at = props.now + ref.ticks * 1000
-  return <Text color={props.color} dimColor={props.dim}>{span(props.until !== undefined ? props.until - at : at - (props.since ?? at))}</Text>
+  return <Text color={props.color} dimColor={props.dim} wrap="truncate">{span(props.until !== undefined ? props.until - at : at - (props.since ?? at))}</Text>
 }
 
 export default Elapsed

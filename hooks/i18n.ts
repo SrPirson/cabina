@@ -15,7 +15,7 @@ const en: Strings = {
   bypassed: 'partial data: a plugin skips Cabina hooks', runsOut: 'runs out in {n}', paceHigh: 'High pace', paceCritical: 'Critical', confirm: 'compact? press again', today: 'Today', secLog: 'Log', models: 'Models', cache: 'cache',
   account: 'Account', switched: 'Now using {n}', all: 'All',
   options: 'Options', optAccount: 'Signed-in account', optStatus: 'Status line', optHooks: 'Live hooks', budget: 'Daily budget', budgetHint: 'dollars a day, e.g. 10 · empty = none',
-  layout: 'Layout', layoutPanel: 'Right pane', layoutCompact: 'Compact (above the prompt)', side: 'Side', bottom: 'Bottom',
+  layout: 'Layout', layoutPanel: 'Right pane', layoutCompact: 'Compact (above the prompt)', side: 'Side', bottom: 'Bottom', sideNeeds: 'The side pane needs 110 columns (now {n})', sideTui: 'The side pane needs fullscreen: type /tui fullscreen',
 }
 
 export const BUILT_IN: Record<string, Strings> = {
@@ -35,7 +35,7 @@ export const BUILT_IN: Record<string, Strings> = {
     bypassed: 'datos parciales: un plugin salta los hooks', runsOut: 'agotado en {n}', paceHigh: 'Ritmo alto', paceCritical: 'Crítico', confirm: '¿compactar? otra vez', today: 'Hoy', secLog: 'Registro', models: 'Modelos', cache: 'caché',
     account: 'Cuenta', switched: 'Ahora usas {n}', all: 'Todas',
     options: 'Opciones', optAccount: 'Cuenta en uso', optStatus: 'Línea de estado', optHooks: 'Hooks en vivo', budget: 'Presupuesto diario', budgetHint: 'dólares al día, p. ej. 10 · vacío = sin límite',
-    layout: 'Vista', layoutPanel: 'Panel derecho', layoutCompact: 'Reducida (encima del prompt)', side: 'Lateral', bottom: 'Abajo',
+    layout: 'Vista', layoutPanel: 'Panel derecho', layoutCompact: 'Reducida (encima del prompt)', side: 'Lateral', bottom: 'Abajo', sideNeeds: 'El lateral necesita 110 columnas (ahora {n})', sideTui: 'El lateral necesita pantalla completa: escribe /tui fullscreen',
   },
   pt: {
     context: 'Contexto', h5: '5 horas', d7: '7 dias', spend: 'Gasto', cost: 'Custo', last: 'último',
@@ -52,7 +52,7 @@ export const BUILT_IN: Record<string, Strings> = {
     bypassed: 'dados parciais: um plugin ignora os hooks', runsOut: 'esgotado em {n}', paceHigh: 'Ritmo alto', paceCritical: 'Crítico', confirm: 'compactar? outra vez', today: 'Hoje', secLog: 'Registo', models: 'Modelos', cache: 'cache',
     account: 'Conta', switched: 'Agora usa {n}', all: 'Todas',
     options: 'Opções', optAccount: 'Conta em uso', optStatus: 'Linha de estado', optHooks: 'Hooks ao vivo', budget: 'Orçamento diário', budgetHint: 'dólares por dia, ex. 10 · vazio = sem limite',
-    layout: 'Vista', layoutPanel: 'Painel à direita', layoutCompact: 'Reduzida (acima do prompt)', side: 'Lateral', bottom: 'Abaixo',
+    layout: 'Vista', layoutPanel: 'Painel à direita', layoutCompact: 'Reduzida (acima do prompt)', side: 'Lateral', bottom: 'Abaixo', sideNeeds: 'O lateral precisa de 110 colunas (agora {n})', sideTui: 'O lateral precisa de tela cheia: escreva /tui fullscreen',
   },
   fr: {
     context: 'Contexte', h5: '5 heures', d7: '7 jours', spend: 'Dépense', cost: 'Coût', last: 'dernier',
@@ -69,7 +69,7 @@ export const BUILT_IN: Record<string, Strings> = {
     bypassed: 'données partielles : un plugin saute les hooks', runsOut: 'épuisé dans {n}', paceHigh: 'Rythme élevé', paceCritical: 'Critique', confirm: 'compacter ? encore', today: "Aujourd'hui", secLog: 'Journal', models: 'Modèles', cache: 'cache',
     account: 'Compte', switched: 'Compte actif : {n}', all: 'Tous',
     options: 'Options', optAccount: 'Compte utilisé', optStatus: 'Ligne d’état', optHooks: 'Hooks en direct', budget: 'Budget quotidien', budgetHint: 'dollars par jour, ex. 10 · vide = aucun',
-    layout: 'Affichage', layoutPanel: 'Panneau à droite', layoutCompact: 'Compact (au-dessus du prompt)', side: 'Côté', bottom: 'Bas',
+    layout: 'Affichage', layoutPanel: 'Panneau à droite', layoutCompact: 'Compact (au-dessus du prompt)', side: 'Côté', bottom: 'Bas', sideNeeds: 'Le côté demande 110 colonnes (actuellement {n})', sideTui: 'Le côté demande le plein écran : tapez /tui fullscreen',
   },
   de: {
     context: 'Kontext', h5: '5 Std.', d7: '7 Tage', spend: 'Ausgaben', cost: 'Kosten', last: 'zuletzt',
@@ -86,7 +86,7 @@ export const BUILT_IN: Record<string, Strings> = {
     bypassed: 'Daten unvollständig: ein Plugin überspringt Hooks', runsOut: 'leer in {n}', paceHigh: 'Hohes Tempo', paceCritical: 'Kritisch', confirm: 'kompaktieren? nochmal', today: 'Heute', secLog: 'Protokoll', models: 'Modelle', cache: 'Cache',
     account: 'Konto', switched: 'Jetzt mit {n}', all: 'Alle',
     options: 'Optionen', optAccount: 'Aktives Konto', optStatus: 'Statuszeile', optHooks: 'Live-Hooks', budget: 'Tagesbudget', budgetHint: 'Dollar pro Tag, z. B. 10 · leer = keins',
-    layout: 'Ansicht', layoutPanel: 'Seitenleiste rechts', layoutCompact: 'Kompakt (über dem Prompt)', side: 'Seite', bottom: 'Unten',
+    layout: 'Ansicht', layoutPanel: 'Seitenleiste rechts', layoutCompact: 'Kompakt (über dem Prompt)', side: 'Seite', bottom: 'Unten', sideNeeds: 'Die Seite braucht 110 Spalten (jetzt {n})', sideTui: 'Die Seite braucht Vollbild: /tui fullscreen eingeben',
   },
   it: {
     context: 'Contesto', h5: '5 ore', d7: '7 giorni', spend: 'Spesa', cost: 'Costo', last: 'ultimo',
@@ -103,7 +103,7 @@ export const BUILT_IN: Record<string, Strings> = {
     bypassed: 'dati parziali: un plugin salta gli hook', runsOut: 'esaurito tra {n}', paceHigh: 'Ritmo alto', paceCritical: 'Critico', confirm: 'compattare? di nuovo', today: 'Oggi', secLog: 'Registro', models: 'Modelli', cache: 'cache',
     account: 'Account', switched: 'Ora usi {n}', all: 'Tutti',
     options: 'Opzioni', optAccount: 'Account in uso', optStatus: 'Riga di stato', optHooks: 'Hook dal vivo', budget: 'Budget giornaliero', budgetHint: 'dollari al giorno, es. 10 · vuoto = nessuno',
-    layout: 'Vista', layoutPanel: 'Pannello a destra', layoutCompact: 'Compatta (sopra il prompt)', side: 'Lato', bottom: 'Sotto',
+    layout: 'Vista', layoutPanel: 'Pannello a destra', layoutCompact: 'Compatta (sopra il prompt)', side: 'Lato', bottom: 'Sotto', sideNeeds: 'Il lato richiede 110 colonne (ora {n})', sideTui: 'Il lato richiede schermo intero: scrivi /tui fullscreen',
   },
 }
 

@@ -160,6 +160,7 @@ test('vista reducida: el resumen va en la franja de encima del prompt', { option
   } as never)
   expect(await ui.find({ type: 'Text', text: /^Context$/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^USAGE$/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /side pane needs/ })).toBeUndefined()
   await ui.unmount()
 })
 
@@ -222,6 +223,40 @@ test('□ en reducida abre el panel y lo guarda como completo', { options: { lay
   await band.press({ key: 'to-panel' })
   expect(opened.length).toBe(1)
   expect(saved['cabina.layout']).toBe('panel')
+  await band.unmount()
+})
+
+test('Lateral sin pantalla completa guarda la vista y lanza /tui fullscreen', { options: { layout: 'compact' } }, async ($, on) => {
+  const saved: Record<string, unknown> = {}
+  const ran: string[] = []
+  on('config.list', () => ({ value: [{ key: 'cabina.layout', label: 'layout' }] }) as never)
+  on('config.set', (_, e) => { saved[e.key] = e.value; return { value: e.value } as never })
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('command.run', (_, e) => { ran.push(`${e.command} ${e.args}`); return { text: '' } as never })
+  const band = await $.ui.mount({
+    plugin: 'cabina', component: 'AbovePrompt', requestId: 'cabina', surface: 'terminal',
+    viewport: { columns: 200, rows: 50, isFullscreen: false },
+    props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 100, scroll: { offset: 0, bodyRows: 10 }, view: {} },
+  } as never)
+  await band.press({ key: 'to-panel' })
+  expect(saved['cabina.layout']).toBe('panel')
+  expect(ran).toEqual(['tui fullscreen'])
+  await band.unmount()
+})
+
+test('Lateral ya en pantalla completa no lanza /tui', { options: { layout: 'compact' } }, async ($, on) => {
+  const ran: string[] = []
+  on('config.list', () => ({ value: [{ key: 'cabina.layout', label: 'layout' }] }) as never)
+  on('config.set', (_, e) => ({ value: e.value }) as never)
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('command.run', (_, e) => { ran.push(e.command); return { text: '' } as never })
+  const band = await $.ui.mount({
+    plugin: 'cabina', component: 'AbovePrompt', requestId: 'cabina', surface: 'terminal',
+    viewport: { columns: 200, rows: 50, isFullscreen: true },
+    props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 100, scroll: { offset: 0, bodyRows: 10 }, view: {} },
+  } as never)
+  await band.press({ key: 'to-panel' })
+  expect(ran).toEqual([])
   await band.unmount()
 })
 

@@ -286,6 +286,10 @@ const pressCompact = async ($: EngineInterface) => {
     .catch(err => $.ui.toast(`Cabina: ${err instanceof Error ? err.message : String(err)}`))
 }
 
+// Sin el renderizador a pantalla completa el panel nunca acopla a la derecha. /tui reinicia Claude Code y retoma la sesión.
+const toFullscreen = ($: EngineInterface) => $.command.run({ command: 'tui', args: 'fullscreen' } as never)
+  .catch(err => $.ui.toast(`Cabina: ${err instanceof Error ? err.message : String(err)}`))
+
 const refreshUsage = async ($: EngineInterface) => {
   // El desglose «summary» es local y gratis: de él sale dónde salta el autocompactado.
   const u = await $.session.usage({ breakdown: 'summary' })
@@ -1041,7 +1045,9 @@ export const register: Register = (on, options) => {
     // `since` cuenta lo que lleva; `until`, lo que falta.
     const clock = (key: string, at: { since: number } | { until: number }, color?: string) => hasClient
       // Un Client no admite props undefined: sin color, la clave no va.
-      ? <els.Client key={key} module="./elapsed.tsx"
+      // Ancho y alto fijos: sin ellos, en una fila justa el host lo mide a anchos distintos, lo da por inestable
+      // y pinta su aviso de fallo en su sitio. 7 columnas caben `23h 59m`, `99d 23h`.
+      ? <els.Client key={key} module="./elapsed.tsx" width={7} height={1}
         props={{ ...at, now: s.now, dim: !color && !surface, ...((color ?? surface?.sub) ? { color: color ?? surface?.sub } : {}) }} />
       : <Text color={color} {...(color ? {} : dim)}>{span('until' in at ? at.until - s.now : s.now - at.since)}</Text>
 
@@ -1131,6 +1137,7 @@ export const register: Register = (on, options) => {
                   // Abierto aquí (una pulsación) se coloca a cualquier anchura; el de session.start, no.
                   if (value === 'panel') await $.ui.open(OPEN)
                   await saveOrToast($, 'layout', value)
+                  if (value === 'panel' && e.surface === 'terminal' && e.viewport?.isFullscreen === false) await toFullscreen($)
                 }}>
                   <Text color={fg}>{label}</Text>
                 </Button>
@@ -1173,6 +1180,12 @@ export const register: Register = (on, options) => {
       return (
         <Box flexDirection="column">
           {header}
+          {/* Lateral elegido pero el motor lo puso aquí: solo acopla a la derecha con el renderizador a pantalla completa
+              (`/tui fullscreen`, no basta con maximizar la ventana) y desde 110 columnas. */}
+          {/* Fuera de pantalla completa la terminal no da clics ni ctrl+x tab llega a este panel: solo texto. */}
+          {!compact && <Text color={theme.warn} wrap="truncate">
+            {'▲ '}{e.viewport?.isFullscreen === false ? t.sideTui : fill(t.sideNeeds, e.viewport?.columns ?? '?')}
+          </Text>}
           {ctxGauge}
           {s.limits.map(l => limitGauge(l, true))}
           <Box flexDirection="row" justifyContent="space-between" gap={1}>

@@ -287,10 +287,23 @@ test('compactar pide una segunda pulsación', async ($, on) => {
 test('encima del prompt, un resumen corto', async $ => {
   const ui = await $.ui.mount({
     plugin: 'cabina', component: 'Pane', requestId: 'cabina', surface: 'terminal',
+    viewport: { columns: 96, rows: 30, isFullscreen: true },
     props: { title: 'Cabina', isFocused: false, bodyColumns: 60, placement: 'inline', scroll: { offset: 0, bodyRows: 8 }, view: {} },
   })
   expect(await ui.find({ type: 'Text', text: /^Context$/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^USAGE$/ })).toBeUndefined()
+  // Lateral elegido y la ventana estrecha: dice por qué no está a la derecha.
+  expect(await ui.find({ type: 'Text', text: '▲ The side pane needs 110 columns (now 96)' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('encima del prompt sin pantalla completa: dice cómo activarla', async $ => {
+  const ui = await $.ui.mount({
+    plugin: 'cabina', component: 'Pane', requestId: 'cabina', surface: 'terminal',
+    viewport: { columns: 200, rows: 50, isFullscreen: false },
+    props: { title: 'Cabina', isFocused: false, bodyColumns: 120, placement: 'inline', scroll: { offset: 0, bodyRows: 8 }, view: {} },
+  })
+  expect(await ui.find({ type: 'Text', text: '▲ The side pane needs fullscreen: type /tui fullscreen' })).toBeDefined()
   await ui.unmount()
 })
 
@@ -479,7 +492,7 @@ test('la cuenta atrás del reinicio avanza sola en terminal y es texto en móvil
       plugin: 'cabina', component: 'Pane', requestId: 'cabina', surface,
       props: { title: 'Cabina', isFocused: false, bodyColumns: 40, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
     })
-    if (surface === 'terminal') expect(await ui.find({ key: 'reset-five_hour' })).toMatchObject({ type: 'Client', props: { props: { until: now + 90 * 60_000 } } })
+    if (surface === 'terminal') expect(await ui.find({ key: 'reset-five_hour' })).toMatchObject({ type: 'Client', props: { width: 7, height: 1, props: { until: now + 90 * 60_000 } } })
     else expect(await ui.find({ type: 'Text', text: '1h 30m' })).toBeDefined()
     await ui.unmount()
   }
