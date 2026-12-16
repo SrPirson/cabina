@@ -116,7 +116,7 @@ test('un hook de settings.json aparece en Hooks y marca cuándo bloquea', async 
 
   await $.classic.Stop({ stop_hook_active: false })
   ui = await $.ui.mount({ plugin: 'cabina', component: 'Pane', requestId: 'cabina', surface: 'terminal', props })
-  expect(await ui.find({ type: 'Text', text: /^blocked · / })).toBeDefined()
+  expect(await ui.find({ type: 'Client', props: { props: { fmt: 'blocked · {n} ago' } } })).toBeDefined()
   await ui.unmount()
 })
 
@@ -147,7 +147,7 @@ test('sin seguimiento en vivo, un bloqueo de un hook sí aparece en Hooks', { op
   ui = await $.ui.mount({ plugin: 'cabina', component: 'Pane', requestId: 'cabina', surface: 'terminal', props })
   expect(await ui.find({ type: 'Text', text: /^HOOKS$/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: 'PreToolUse' })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /^blocked · / })).toBeDefined()
+  expect(await ui.find({ type: 'Client', props: { props: { fmt: 'blocked · {n} ago' } } })).toBeDefined()
   await ui.unmount()
 })
 

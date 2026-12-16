@@ -4,7 +4,8 @@ import type { ClientModule } from 'claude-code'
 
 import { span } from './span'
 
-type Props = { since?: number; until?: number; now: number; color?: string; dim?: boolean }
+// `fmt` (p. ej. 'hace {n}') envuelve el tiempo y lo alinea a la derecha en fmt.length + 4 columnas, el ancho que le da el panel.
+type Props = { since?: number; until?: number; now: number; color?: string; dim?: boolean; fmt?: string }
 type Ref = { lastNow: number; ticks: number }
 
 const Elapsed: ClientModule<Props, { ref: Ref }> = (props, surface) => {
@@ -23,7 +24,9 @@ const Elapsed: ClientModule<Props, { ref: Ref }> = (props, surface) => {
     })
   }
   const at = props.now + ref.ticks * 1000
-  return <Text color={props.color} dimColor={props.dim} wrap="truncate">{span(props.until !== undefined ? props.until - at : at - (props.since ?? at))}</Text>
+  const n = span(props.until !== undefined ? props.until - at : at - (props.since ?? at))
+  const text = props.fmt ? props.fmt.replace('{n}', n).padStart(props.fmt.length + 4) : n
+  return <Text color={props.color} dimColor={props.dim} wrap="truncate">{text}</Text>
 }
 
 export default Elapsed

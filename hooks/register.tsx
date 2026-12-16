@@ -1039,13 +1039,14 @@ export const register: Register = (on, options) => {
     // Cronómetro: en terminal y escritorio avanza solo (elapsed.tsx) sin redibujar el panel.
     const hasClient = 'Client' in els && (e.surface === 'terminal' || e.surface === 'desktop')
     // `since` cuenta lo que lleva; `until`, lo que falta.
-    const clock = (key: string, at: { since: number } | { until: number }, color?: string) => hasClient
+    // `fmt` envuelve el tiempo ('hace {n}'): ocupa 4 columnas más que la plantilla sin `{n}` (7 − 3).
+    const clock = (key: string, at: { since: number } | { until: number }, color?: string, fmt?: string) => hasClient
       // Un Client no admite props undefined: sin color, la clave no va.
       // Ancho y alto fijos: sin ellos, en una fila justa el host lo mide a anchos distintos, lo da por inestable
       // y pinta su aviso de fallo en su sitio. 7 columnas caben `23h 59m`, `99d 23h`.
-      ? <els.Client key={key} module="./elapsed.tsx" width={7} height={1}
-        props={{ ...at, now: s.now, dim: !color && !surface, ...((color ?? surface?.sub) ? { color: color ?? surface?.sub } : {}) }} />
-      : <Text color={color} {...(color ? {} : dim)}>{span('until' in at ? at.until - s.now : s.now - at.since)}</Text>
+      ? <els.Client key={key} module="./elapsed.tsx" width={fmt ? fmt.length + 4 : 7} height={1}
+        props={{ ...at, now: s.now, dim: !color && !surface, ...((color ?? surface?.sub) ? { color: color ?? surface?.sub } : {}), ...(fmt ? { fmt } : {}) }} />
+      : <Text color={color} {...(color ? {} : dim)}>{fill(fmt ?? '{n}', span('until' in at ? at.until - s.now : s.now - at.since))}</Text>
 
     // Cabecera de cada apartado: nombre en el color de acento y una regla hasta el borde.
     const section = (title: string, right = '') => {
@@ -1402,7 +1403,7 @@ export const register: Register = (on, options) => {
             {hookEvents.map(name => {
               const hook = s.hooks[name]
               const lit = hook !== undefined && (hook.busy || s.now - hook.at < HOOK_GLOW)
-              const state = !hook ? '—' : hook.busy ? '…' : `${hook.blocked ? `${t.blocked} · ` : ''}${fill(t.ago, span(s.now - hook.at))}`
+              const state = !hook ? '—' : hook.busy ? '…' : clock(`hook-${name}`, { since: hook.at }, undefined, `${hook.blocked ? `${t.blocked} · ` : ''}${t.ago}`)
               return (
                 <Box key={name} flexDirection="row" justifyContent="space-between" gap={1}>
                   <Box flexShrink={1}>
@@ -1413,7 +1414,7 @@ export const register: Register = (on, options) => {
                     </Text>
                   </Box>
                   <Box flexShrink={0}>
-                    <Text {...dim}>{state}</Text>
+                    {typeof state === 'string' ? <Text {...dim}>{state}</Text> : state}
                   </Box>
                 </Box>
               )
@@ -1462,7 +1463,7 @@ export const register: Register = (on, options) => {
                       {l.kind === 'compact' ? fill(t.compacted, s.compactions) : l.text}
                     </Text>
                   </Box>
-                  <Box flexShrink={0}><Text {...dim}>{fill(t.ago, span(s.now - l.at))}</Text></Box>
+                  <Box flexShrink={0}>{clock(`log-${l.at}-${i}`, { since: l.at }, undefined, t.ago)}</Box>
                 </Box>
               )
             })}
