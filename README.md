@@ -5,7 +5,7 @@
 <p align="center"><strong>A clean side pane for Claude Code: everything your session is doing, at a glance.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/SrPirson/cabina/releases"><img src="https://img.shields.io/badge/version-1.5.8-d97757?style=for-the-badge" alt="Version 1.5.8"></a>
+  <a href="https://github.com/SrPirson/cabina/releases"><img src="https://img.shields.io/badge/version-1.6.0-d97757?style=for-the-badge" alt="Version 1.6.0"></a>
   <img src="https://img.shields.io/badge/Claude%20Code-2.1.333%2B-d97757?style=for-the-badge" alt="Claude Code 2.1.333 or later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3fb950?style=for-the-badge" alt="MIT License"></a>
 </p>
