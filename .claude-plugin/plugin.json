@@ -61,6 +61,33 @@
       "description": "With the pane closed, show context, limits and cost under the prompt",
       "default": true
     },
+    "alert_done": {
+      "type": "string",
+      "title": "Sonido al terminar / Sound when finished",
+      "description": "Plays once Claude has finished everything, background agents included; off = silent",
+      "options": ["off", "chime", "bell", "doorbell", "ping", "sonar", "gong", "marimba", "harp", "drop", "knock", "retro", "fanfare"],
+      "default": "chime"
+    },
+    "alert_waiting": {
+      "type": "string",
+      "title": "Sonido si te necesita / Sound when it needs you",
+      "description": "Plays when Claude stops to ask for a permission or an answer; off = silent",
+      "options": ["off", "chime", "bell", "doorbell", "ping", "sonar", "gong", "marimba", "harp", "drop", "knock", "retro", "fanfare"],
+      "default": "off"
+    },
+    "alert_volume": {
+      "type": "string",
+      "title": "Volumen de las alertas / Alert volume",
+      "description": "Percent, on top of the system's own volume",
+      "options": ["10", "20", "40", "60", "80", "100"],
+      "default": "40"
+    },
+    "alert_unfocused": {
+      "type": "boolean",
+      "title": "Sonar solo en segundo plano / Sound only in background",
+      "description": "Stay silent while the terminal window has the focus",
+      "default": false
+    },
     "daily_budget": {
       "type": "string",
       "title": "Presupuesto diario / Daily budget",

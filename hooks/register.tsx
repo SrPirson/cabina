@@ -3,6 +3,8 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { AgentStat, LogEntry, RateLimit, Snapshot, Strings } from '../types'
 import { BUILT_IN, ENDONYM, fill, normalize, parseStrings, translatePrompt } from './i18n'
+import { soundOf, soundPlayers, VOLUMES, wavOf } from './sounds'
+import type { Sound } from './sounds'
 import { span } from './span'
 import { aheadOf, BACKGROUNDS, CHIP, isThemeId, NEUTRAL_BG, surfaceOf, THEME_IDS, themeName, themeOf, toneOf } from './themes'
 
@@ -178,7 +180,7 @@ const resolveStrings = async ($: EngineInterface, setting: string): Promise<Stri
   const key = `i18n:v5:${code}`
   const cached = parseStrings(JSON.stringify((await $.store.get(key)) ?? null))
   if (cached) return cached
-  const r = await $.model.complete({ model: 'haiku', prompt: translatePrompt(lang), maxTokens: 800 })
+  const r = await $.model.complete({ model: 'haiku', prompt: translatePrompt(lang), maxTokens: 2000 })
   const got = r.isAnswered ? parseStrings(r.text) : undefined
   if (!got) return BUILT_IN.en!
   await $.store.set(key, got)
@@ -446,6 +448,28 @@ const runUpdate = async ($: EngineInterface) => {
   }
 }
 
+// Entre el final de un agente y el turno que despierta hay un instante en reposo: solo cuenta si dura.
+export const ALERT_SETTLE = 1500
+
+// Suena `sound` (volume de 0 a 1). Si nada puede sonar (p. ej. por SSH), la notificación de la terminal con `notice`.
+const playSound = async ($: EngineInterface, sound: Sound, volume: number, notice: string) => {
+  const platform = (await $.session.info().catch(() => undefined))?.platform
+  const base64 = btoa(Array.from(wavOf(sound, volume), b => String.fromCharCode(b)).join(''))
+  if (platform !== 'macos') {
+    // Los reproductores piden un archivo: va a la carpeta de datos del plugin, uno por sonido y volumen.
+    const wav = `${(await $.process.hookEnv()).CLAUDE_PLUGIN_DATA}/${sound}-${Math.round(volume * 100)}.wav`
+    await $.fs.write(wav, { base64 })
+    const winWav = platform === 'wsl'
+      ? (await $.process.run(['wslpath', '-w', wav]).catch(() => undefined))?.stdout.trim() || wav : wav
+    for (const argv of soundPlayers(platform, wav, winWav)) {
+      const r = await $.process.run(argv, { timeoutMs: 10_000 }).catch(() => undefined)
+      if (r?.exitCode === 0) return
+    }
+  }
+  const played = await $.audio.play({ base64, mime: 'audio/wav' }).then(() => true).catch(() => false)
+  if (!played || platform !== 'macos') await $.ui.notify(notice).catch(() => undefined)
+}
+
 // Un hook se ve en verde mientras corre y unos segundos después: los de settings suelen durar milisegundos.
 export const HOOK_GLOW = 5000
 
@@ -473,9 +497,18 @@ export const register: Register = (on, options) => {
   const compact = options.layout === 'compact'
   const statusLine = !compact && options.status_line !== false
   const showAccount = options.show_account !== false
+  const alerts = { alert_done: soundOf(options.alert_done ?? 'chime'), alert_waiting: soundOf(options.alert_waiting) }
+  const alertVolume = String(options.alert_volume ?? '40')
+  const alertUnfocused = options.alert_unfocused === true
+  // Con `claude -p` o el SDK no hay nadie delante de la terminal a quien avisar.
+  let interactive = false
+  // Ha trabajado desde el último aviso: cerrar un diálogo también acaba en reposo, y eso no se avisa.
+  let worked = false
+  let alertTimer: { cancel: () => void } | undefined
   let lastMode: string | undefined
 
   on('session.start', async ($, e, next) => {
+    interactive = e.isInteractive
     void checkVersion($).catch(() => undefined)
     const known = BUILT_IN[normalize(setting)]
     await $.command.register({ name: 'cabina', description: (known ?? BUILT_IN.en!).describe, argumentHint: '[close | config | theme <…> | language <…> | background <…> | help]' })
@@ -619,6 +652,8 @@ export const register: Register = (on, options) => {
         await say($, 'agent', stat.desc || stat.type)
       }
     } else {
+      // Tras interrumpir con un mensaje en cola, la sesión sigue en busy y session.state no lo repite.
+      worked = true
       // En el estado y no en una variable: una recarga del mod a mitad de turno no lo pierde.
       const turnCostStart = (await readSnap($)).costUsd ?? 0
       await patch($, { turnCostStart, busySince: await $.clock.now(), now: await $.clock.now() })
@@ -727,6 +762,8 @@ export const register: Register = (on, options) => {
       if (a) await say($, failed ? 'error' : 'done', a.desc || a.type)
       return ran
     }
+    // Interrumpido con Esc: la persona está delante, no hace falta avisar.
+    if (e.isAborted) worked = false
     const u = await refreshUsage($)
     const s = await readSnap($)
     // Sin el comienzo del turno (no se vio su inicio) no hay coste que atribuirle: no se apunta.
@@ -747,6 +784,27 @@ export const register: Register = (on, options) => {
     if (turnCost !== undefined) await addHistory($, turnCost)
     await refreshStatus($, statusLine)
     return ran
+  })
+
+  // busy: hay un turno o un agente en segundo plano; waiting: espera a la persona; idle: no queda nada en marcha.
+  on('session.state', async ($, e, next) => {
+    alertTimer?.cancel()
+    alertTimer = undefined
+    if (e.status === 'busy') worked = true
+    const isDone = e.status === 'idle'
+    // Un diálogo («dialog open») lo ha abierto la propia persona.
+    const sound = isDone ? alerts.alert_done : e.status === 'waiting' && e.waitingFor !== 'dialog open' ? alerts.alert_waiting : undefined
+    if (sound && interactive) {
+      alertTimer = $.clock.after(ALERT_SETTLE, () => void (async () => {
+        if (isDone && !worked) return
+        if (isDone) worked = false
+        // Donde la terminal no dice si tiene el foco («unknown»), suena.
+        if (alertUnfocused && (await $.state.get({ plugin: 'engine', key: 'focus' })).value === 'focused') return
+        const t = await read($, text)
+        await playSound($, sound, Number(alertVolume) / 100, isDone ? t.finished : t.needsYou)
+      })().catch(() => undefined))
+    }
+    return next(e)
   })
 
   on('session.compact', async ($, e, next) => {
@@ -886,6 +944,7 @@ export const register: Register = (on, options) => {
         // En vista reducida no hay línea de estado: la franja ya lo enseña.
         ...(compact ? [] : [{ value: 'status_line', label: t.optStatus, on: statusLine }]),
         { value: 'track_hooks', label: t.optHooks, on: trackHooks },
+        { value: 'alert_unfocused', label: t.optUnfocused, on: alertUnfocused },
       ].map(f => ({ ...f, label: `${f.on ? '✓' : '○'} ${f.label}` }))
       const flip = (field: string) => {
         const f = flags.find(x => x.value === field)
@@ -902,6 +961,35 @@ export const register: Register = (on, options) => {
         { value: 'dark', label: t.bgDark },
         { value: 'light', label: t.bgLight },
       ]
+      const sounds = [
+        { value: 'off', label: t.soundOff },
+        { value: 'chime', label: t.soundChime },
+        { value: 'bell', label: t.soundBell },
+        { value: 'doorbell', label: t.soundDoorbell },
+        { value: 'ping', label: 'Ping' },
+        { value: 'sonar', label: 'Sonar' },
+        { value: 'gong', label: 'Gong' },
+        { value: 'marimba', label: 'Marimba' },
+        { value: 'harp', label: t.soundHarp },
+        { value: 'drop', label: t.soundDrop },
+        { value: 'knock', label: t.soundKnock },
+        { value: 'retro', label: 'Retro' },
+        { value: 'fanfare', label: t.soundFanfare },
+      ]
+      const volumes = VOLUMES.map(v => ({ value: v, label: `${v} %` }))
+      const alertRows = [
+        { field: 'alert_done', label: t.alertDone, options: sounds, value: alerts.alert_done ?? 'off' },
+        { field: 'alert_waiting', label: t.alertWaiting, options: sounds, value: alerts.alert_waiting ?? 'off' },
+        { field: 'alert_volume', label: t.volume, options: volumes, value: alertVolume },
+      ]
+      // Se oye al elegirlo, y después se guarda: guardar recarga el mod y cortaría el sonido.
+      // El volumen se prueba con el sonido que haya puesto.
+      const pickAlert = async (field: string, value: string) => {
+        const isVolume = field === 'alert_volume'
+        const sound = isVolume ? alerts.alert_done ?? alerts.alert_waiting ?? 'chime' : soundOf(value)
+        if (sound) await playSound($, sound, Number(isVolume ? value : alertVolume) / 100, t.finished).catch(() => undefined)
+        await saveOrToast($, field, value)
+      }
       const swatch = (id: string) => {
         const th = themeOf(id, surface?.mode ?? (snapMode.termLight ? 'light' : 'dark'), surface !== undefined)
         return (
@@ -936,6 +1024,10 @@ export const register: Register = (on, options) => {
               onSelect={value => void saveOrToast($, 'theme', value)} />
             <ui.Select key="background" label={t.background} options={backgrounds} value={background}
               onSelect={value => void saveOrToast($, 'background', value)} />
+            {alertRows.map(row => (
+              <ui.Select key={row.field} label={row.label} options={row.options} value={row.value}
+                onSelect={value => void pickAlert(row.field, value)} />
+            ))}
             <ui.Select key="sections" label={t.sections} options={sections} onSelect={toggle} />
             <ui.Select key="options" label={t.options} options={flags} onSelect={flip} />
             {'Input' in ui && (
@@ -978,6 +1070,16 @@ export const register: Register = (on, options) => {
                 </Button>
               ))}
             </Box>
+            {alertRows.map(row => (
+              <Box key={row.field} flexDirection="column">
+                <Text bold>{row.label}</Text>
+                {row.options.map(x => (
+                  <Button key={`${row.field}-${x.value}`} plain onPress={() => void pickAlert(row.field, x.value)}>
+                    {`${x.value === row.value ? '●' : '○'} ${x.label}`}
+                  </Button>
+                ))}
+              </Box>
+            ))}
             <Box flexDirection="column">
               <Text bold>{t.sections}</Text>
               {sections.map(sec => (

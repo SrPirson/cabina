@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/SrPirson/cabina/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-1.5.8-d97757?style=for-the-badge" alt="Versión 1.5.8"></a>
-  <img src="https://img.shields.io/badge/Claude%20Code-2.1.304%2B-d97757?style=for-the-badge" alt="Claude Code 2.1.304 o posterior">
+  <img src="https://img.shields.io/badge/Claude%20Code-2.1.333%2B-d97757?style=for-the-badge" alt="Claude Code 2.1.333 o posterior">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-3fb950?style=for-the-badge" alt="Licencia MIT"></a>
 </p>
 
@@ -55,6 +55,7 @@ Cabina coloca junto a la conversación un panel con los datos que normalmente ti
 - **Proyecto**: carpeta, rama de git, cambios sin commitear (`+120 −34 · 5 sin commitear`) y la cuenta en uso con su plan (`@ ana@empresa.com · Team · Empresa`). Al cambiar de cuenta, un aviso te lo dice.
 - **Estado en directo**: modelo, esfuerzo, modo de permisos (`plan`, `acceptEdits`…) y la herramienta que se está usando, con cronómetro.
 - **Línea de estado**: con el panel cerrado, `ctx 42% · 5h 60% · $3.20` sigue bajo el prompt.
+- **Alertas sonoras**: una campanilla cuando Claude lo ha terminado todo, agentes en segundo plano incluidos, y si quieres otra distinta cuando se para a pedirte un permiso o una respuesta. Doce sonidos, volumen ajustable y la opción de sonar solo con la terminal en segundo plano. Funciona en Windows, macOS, Linux y WSL.
 - **Resumen encima del prompt**: fuera de pantalla completa el panel pasa a un resumen de 8 filas.
 - **`/clear`** reinicia el panel con la sesión nueva.
 - **11 temas**, cada uno con paleta para fondo oscuro **y** para fondo claro, con el contraste WCAG comprobado en todos los colores.
@@ -65,7 +66,7 @@ Cabina coloca junto a la conversación un panel con los datos que normalmente ti
 
 ## Instalación
 
-Necesita Claude Code **2.1.304** o posterior. Dentro de Claude Code:
+Necesita Claude Code **2.1.333** o posterior. Dentro de Claude Code:
 
 ```
 /plugin marketplace add SrPirson/cabina
@@ -126,7 +127,7 @@ Los subcomandos también valen en inglés: `theme`, `language`, `background`, `s
 
 ## Ajustes
 
-Abre **⚙ Ajustes** al pie del panel o escribe `/cabina config`. Cada cambio se aplica al momento. Todo lo de esta tabla se cambia ahí: Cuenta en uso, Línea de estado y Hooks en vivo en **Opciones**, y el presupuesto escribiéndolo en **Presupuesto diario**.
+Abre **⚙ Ajustes** al pie del panel o escribe `/cabina config`. Cada cambio se aplica al momento. Todo lo de esta tabla se cambia ahí: Cuenta en uso, Línea de estado, Hooks en vivo y Sonar solo en segundo plano en **Opciones**, y el presupuesto escribiéndolo en **Presupuesto diario**.
 
 | Ajuste | Valores | Por defecto |
 | --- | --- | --- |
@@ -139,6 +140,10 @@ Abre **⚙ Ajustes** al pie del panel o escribe `/cabina config`. Cada cambio se
 | Cuenta en uso | muestra el correo de la cuenta con la que has iniciado sesión bajo Proyecto, leído de `~/.claude.json`; para cuando un plugin de seguridad se lo oculta a Cabina | sí |
 | Hooks en vivo | enciende los hooks de `settings.json` al ejecutarse; se apaga solo si un plugin de la organización se salta los eventos de Cabina, y quedan solo los bloqueos y el contexto añadido | sí |
 | Línea de estado | con el panel cerrado, contexto, límites y coste bajo el prompt | sí |
+| Sonido al terminar | `off`, `chime` (campanilla), `bell` (campana), `doorbell` (timbre), `ping`, `sonar`, `gong`, `marimba`, `harp` (arpa), `drop` (gota de agua), `knock` (toc, toc), `retro`, `fanfare` (fanfarria); al elegirlo se oye | `chime` |
+| Sonido si te necesita | los mismos; cuando Claude espera un permiso o una respuesta | `off` |
+| Volumen de las alertas | `10`, `20`, `40`, `60`, `80`, `100` (%), sobre el volumen del sistema; al elegirlo se oye | `40` |
+| Sonar solo en segundo plano | en silencio mientras la ventana de la terminal tiene el foco; si la terminal no informa del foco, suena siempre | no |
 | Presupuesto diario | dólares al día sumando sesiones, p. ej. `10`; dibuja Hoy como barra | — |
 
 Las mismas opciones están en `/config`, o en `~/.claude/settings.json`:
@@ -184,6 +189,7 @@ English, Español, Português, Français, Deutsch e Italiano vienen incluidos. P
 
 ## Notas
 
+- Las alertas suenan en el equipo donde corre Claude Code: con PowerShell en Windows y WSL, `afplay` en macOS, y en Linux con el primero que haya de `pw-play`, `paplay`, `aplay` o `ffplay`. Si no hay ninguno, por ejemplo por SSH, se envía la notificación de la terminal (`preferredNotifChannel`). Con `claude -p` no suenan.
 - Cabina lee lo que Claude Code ya sabe de la sesión. No hace peticiones de red propias; la única llamada a un modelo es la traducción, una sola vez, de un idioma no incluido.
 - Los datos de git salen de ejecutar `git status` y `git diff --shortstat` en local, en la carpeta de la sesión.
 - Los ajustes se guardan en `~/.claude/settings.json`, en `pluginConfigs["cabina@cabina"]`.

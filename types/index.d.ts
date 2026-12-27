@@ -108,6 +108,7 @@ export type Strings = {
   bypassed: string; runsOut: string; paceHigh: string; paceCritical: string; confirm: string; today: string; secLog: string; models: string; cache: string
   account: string; switched: string; all: string
   options: string; optAccount: string; optStatus: string; optHooks: string; budget: string; budgetHint: string; layout: string; layoutPanel: string; layoutCompact: string; side: string; bottom: string; sideNeeds: string; sideTui: string
+  alertDone: string; alertWaiting: string; optUnfocused: string; finished: string; needsYou: string; soundOff: string; soundChime: string; soundBell: string; soundDoorbell: string; soundHarp: string; soundDrop: string; soundKnock: string; soundFanfare: string; volume: string
 }
 
 declare module 'claude-code' {

@@ -1,5 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
+import { SOUND_IDS, VOLUMES } from '../hooks/sounds'
+
 const SETTINGS = {
   plugin: 'cabina',
   component: 'Pane',
@@ -253,4 +255,43 @@ test('en un panel estrecho el interruptor de vista no corta el modelo: se oculta
     expect((await ui.find({ type: 'Text', text: /^idle$/ })) !== undefined).toBe(idle)
     await ui.unmount()
   }
+})
+
+test('Ajustes ofrece todos los sonidos y volúmenes que existen', async ($, on) => {
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  const ui = await $.ui.mount({ ...SETTINGS, surface: 'terminal' })
+  await ui.press({ key: 'settings' })
+  const values = async (key: string) => ((await ui.find({ key }))?.props.options as { value: string }[]).map(o => o.value)
+  expect(await values('alert_done')).toEqual(['off', ...SOUND_IDS])
+  expect(await values('alert_waiting')).toEqual(['off', ...SOUND_IDS])
+  expect(await values('alert_volume')).toEqual([...VOLUMES])
+  await ui.unmount()
+})
+
+test('elegir un sonido en Ajustes lo hace sonar y luego lo guarda, en cada superficie', async ($, on) => {
+  const did: string[] = []
+  on('config.list', () => ({ value: ['alert_done', 'alert_waiting', 'alert_volume', 'alert_unfocused'].map(f => ({ key: `cabina.${f}`, label: f })) }) as never)
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('session.info', () => ({ value: { transcriptPath: '', platform: 'windows' } }) as never)
+  on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_DATA: '/data' } }) as never)
+  on('fs.write', () => ({ value: undefined }) as never)
+  on('process.run', (_, e) => { did.push(`play ${/data\/([\w-]+)\.wav/.exec(e.argv.join(' '))?.[1]}`); return { value: { exitCode: 0, stdout: '', stderr: '' } } as never })
+  on('config.set', (_, e) => { did.push(`${e.key}=${e.value}`); return { value: e.value } as never })
+  const ui = await $.ui.mount({ ...SETTINGS, surface: 'terminal' })
+  await ui.press({ key: 'settings' })
+  await ui.select({ key: 'alert_done', value: 'marimba' })
+  await ui.select({ key: 'alert_done', value: 'off' })
+  await ui.select({ key: 'alert_volume', value: '100' })
+  await ui.select({ key: 'options', value: 'alert_unfocused' })
+  await ui.press({ key: 'close' })
+  await ui.unmount()
+  const phone = await $.ui.mount({ ...SETTINGS, surface: 'mobile' })
+  await phone.press({ key: 'settings' })
+  await phone.press({ key: 'alert_waiting-bell' })
+  expect(did).toEqual([
+    'play marimba-40', 'cabina.alert_done=marimba', 'cabina.alert_done=off',
+    'play chime-100', 'cabina.alert_volume=100', 'cabina.alert_unfocused=true',
+    'play bell-40', 'cabina.alert_waiting=bell',
+  ])
+  await phone.unmount()
 })

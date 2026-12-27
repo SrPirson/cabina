@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/SrPirson/cabina/releases"><img src="https://img.shields.io/badge/version-1.5.8-d97757?style=for-the-badge" alt="Version 1.5.8"></a>
-  <img src="https://img.shields.io/badge/Claude%20Code-2.1.304%2B-d97757?style=for-the-badge" alt="Claude Code 2.1.304 or later">
+  <img src="https://img.shields.io/badge/Claude%20Code-2.1.333%2B-d97757?style=for-the-badge" alt="Claude Code 2.1.333 or later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3fb950?style=for-the-badge" alt="MIT License"></a>
 </p>
 
@@ -55,6 +55,7 @@ Cabina docks a pane beside the conversation that keeps the numbers you usually g
 - **Project**: folder, git branch, uncommitted changes (`+120 −34 · 5 uncommitted`) and the signed-in account with its plan (`@ ana@company.com · Team · Company`). Switching accounts shows a notice.
 - **Live status**: model, effort, permission mode (`plan`, `acceptEdits`…) and the tool running now, with a timer.
 - **Status line**: with the pane closed, `ctx 42% · 5h 60% · $3.20` stays under the prompt.
+- **Sound alerts**: a chime once Claude has finished everything, background agents included, and optionally a different one when it stops to ask you for a permission or an answer. Twelve sounds, adjustable volume and an option to play only while the terminal is in the background. Works on Windows, macOS, Linux and WSL.
 - **Compact above the prompt**: outside fullscreen the pane becomes an 8-row summary.
 - **`/clear`** starts the pane over with the new session.
 - **11 themes**, each with a dark **and** a light palette, every color checked for WCAG contrast.
@@ -65,7 +66,7 @@ Cabina docks a pane beside the conversation that keeps the numbers you usually g
 
 ## Install
 
-Requires Claude Code **2.1.304** or later. Inside Claude Code:
+Requires Claude Code **2.1.333** or later. Inside Claude Code:
 
 ```
 /plugin marketplace add SrPirson/cabina
@@ -126,7 +127,7 @@ Subcommands also work in other languages: `tema`, `idioma`, `fondo`, `ajustes`�
 
 ## Settings
 
-Open **⚙ Settings** at the bottom of the pane, or run `/cabina config`. Every change applies at once. Everything in this table is there: Signed-in account, Status line and Live hooks under **Options**, and the budget typed into **Daily budget**.
+Open **⚙ Settings** at the bottom of the pane, or run `/cabina config`. Every change applies at once. Everything in this table is there: Signed-in account, Status line, Live hooks and Sound only in background under **Options**, and the budget typed into **Daily budget**.
 
 | Setting | Values | Default |
 | --- | --- | --- |
@@ -139,6 +140,10 @@ Open **⚙ Settings** at the bottom of the pane, or run `/cabina config`. Every 
 | Signed-in account | shows the email of the signed-in account under Project, read from `~/.claude.json`; for when a security plugin hides it from Cabina | on |
 | Live hooks | lights up `settings.json` hooks as they run; turns itself off when an organization plugin skips Cabina's hook events, leaving only blocks and added context | on |
 | Status line | with the pane closed, context, limits and cost under the prompt | on |
+| Sound when finished | `off`, `chime`, `bell`, `doorbell`, `ping`, `sonar`, `gong`, `marimba`, `harp`, `drop`, `knock`, `retro`, `fanfare`; you hear it as you pick it | `chime` |
+| Sound when it needs you | the same; plays when Claude waits for a permission or an answer | `off` |
+| Alert volume | `10`, `20`, `40`, `60`, `80`, `100` (%), on top of the system volume; you hear it as you pick it | `40` |
+| Sound only in background | silent while the terminal window has the focus; always plays where the terminal does not report focus | off |
 | Daily budget | dollars a day across sessions, e.g. `10`; draws Today as a bar | — |
 
 The same options appear in `/config`, or in `~/.claude/settings.json`:
@@ -184,6 +189,7 @@ English, Español, Português, Français, Deutsch and Italiano are built in. For
 
 ## Notes
 
+- Alerts play on the machine Claude Code runs on: PowerShell on Windows and WSL, `afplay` on macOS, and on Linux the first one present of `pw-play`, `paplay`, `aplay` or `ffplay`. With none of them, over SSH for example, the terminal notification (`preferredNotifChannel`) is sent instead. They stay silent under `claude -p`.
 - Cabina reads what Claude Code already knows about the session. It makes no network requests of its own; the only model call is the one-off translation for a language that isn't built in.
 - Git data comes from running `git status` and `git diff --shortstat` locally in the session's folder.
 - Settings are saved in `~/.claude/settings.json` under `pluginConfigs["cabina@cabina"]`.

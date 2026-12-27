@@ -16,6 +16,7 @@ const en: Strings = {
   account: 'Account', switched: 'Now using {n}', all: 'All',
   options: 'Options', optAccount: 'Signed-in account', optStatus: 'Status line', optHooks: 'Live hooks', budget: 'Daily budget', budgetHint: 'dollars a day, e.g. 10 · empty = none',
   layout: 'Layout', layoutPanel: 'Right pane', layoutCompact: 'Compact (above the prompt)', side: 'Side', bottom: 'Bottom', sideNeeds: 'The side pane needs 110 columns (now {n})', sideTui: 'The side pane needs fullscreen (/tui fullscreen; not over SSH from Windows)',
+  alertDone: 'Sound when finished', alertWaiting: 'Sound when it needs you', optUnfocused: 'Sound only in background', finished: 'Claude has finished', needsYou: 'Claude needs you', soundOff: 'Silent', soundChime: 'Chime', soundBell: 'Bell', soundDoorbell: 'Doorbell', soundHarp: 'Harp', soundDrop: 'Water drop', soundKnock: 'Knock knock', soundFanfare: 'Fanfare', volume: 'Alert volume',
 }
 
 export const BUILT_IN: Record<string, Strings> = {
@@ -36,6 +37,7 @@ export const BUILT_IN: Record<string, Strings> = {
     account: 'Cuenta', switched: 'Ahora usas {n}', all: 'Todas',
     options: 'Opciones', optAccount: 'Cuenta en uso', optStatus: 'Línea de estado', optHooks: 'Hooks en vivo', budget: 'Presupuesto diario', budgetHint: 'dólares al día, p. ej. 10 · vacío = sin límite',
     layout: 'Vista', layoutPanel: 'Panel derecho', layoutCompact: 'Reducida (encima del prompt)', side: 'Lateral', bottom: 'Abajo', sideNeeds: 'El lateral necesita 110 columnas (ahora {n})', sideTui: 'El lateral necesita pantalla completa (/tui fullscreen; no disponible por SSH desde Windows)',
+    alertDone: 'Sonido al terminar', alertWaiting: 'Sonido si te necesita', optUnfocused: 'Sonar solo en segundo plano', finished: 'Claude ha terminado', needsYou: 'Claude te necesita', soundOff: 'Silencio', soundChime: 'Campanilla', soundBell: 'Campana', soundDoorbell: 'Timbre', soundHarp: 'Arpa', soundDrop: 'Gota de agua', soundKnock: 'Toc, toc', soundFanfare: 'Fanfarria', volume: 'Volumen de las alertas',
   },
   pt: {
     context: 'Contexto', h5: '5 horas', d7: '7 dias', spend: 'Gasto', cost: 'Custo', last: 'último',
@@ -53,6 +55,7 @@ export const BUILT_IN: Record<string, Strings> = {
     account: 'Conta', switched: 'Agora usa {n}', all: 'Todas',
     options: 'Opções', optAccount: 'Conta em uso', optStatus: 'Linha de estado', optHooks: 'Hooks ao vivo', budget: 'Orçamento diário', budgetHint: 'dólares por dia, ex. 10 · vazio = sem limite',
     layout: 'Vista', layoutPanel: 'Painel à direita', layoutCompact: 'Reduzida (acima do prompt)', side: 'Lateral', bottom: 'Abaixo', sideNeeds: 'O lateral precisa de 110 colunas (agora {n})', sideTui: 'O lateral precisa de tela cheia (/tui fullscreen; indisponível por SSH a partir do Windows)',
+    alertDone: 'Som ao terminar', alertWaiting: 'Som quando precisa de si', optUnfocused: 'Som só em segundo plano', finished: 'O Claude terminou', needsYou: 'O Claude precisa de si', soundOff: 'Silêncio', soundChime: 'Sininho', soundBell: 'Sino', soundDoorbell: 'Campainha', soundHarp: 'Harpa', soundDrop: 'Gota de água', soundKnock: 'Toc, toc', soundFanfare: 'Fanfarra', volume: 'Volume dos alertas',
   },
   fr: {
     context: 'Contexte', h5: '5 heures', d7: '7 jours', spend: 'Dépense', cost: 'Coût', last: 'dernier',
@@ -70,6 +73,7 @@ export const BUILT_IN: Record<string, Strings> = {
     account: 'Compte', switched: 'Compte actif : {n}', all: 'Tous',
     options: 'Options', optAccount: 'Compte utilisé', optStatus: 'Ligne d’état', optHooks: 'Hooks en direct', budget: 'Budget quotidien', budgetHint: 'dollars par jour, ex. 10 · vide = aucun',
     layout: 'Affichage', layoutPanel: 'Panneau à droite', layoutCompact: 'Compact (au-dessus du prompt)', side: 'Côté', bottom: 'Bas', sideNeeds: 'Le côté demande 110 colonnes (actuellement {n})', sideTui: 'Le côté demande le plein écran (/tui fullscreen ; indisponible en SSH depuis Windows)',
+    alertDone: 'Son à la fin', alertWaiting: 'Son si Claude vous attend', optUnfocused: 'Son en arrière-plan seulement', finished: 'Claude a terminé', needsYou: 'Claude vous attend', soundOff: 'Silence', soundChime: 'Carillon', soundBell: 'Cloche', soundDoorbell: 'Sonnette', soundHarp: 'Harpe', soundDrop: 'Goutte d’eau', soundKnock: 'Toc, toc', soundFanfare: 'Fanfare', volume: 'Volume des alertes',
   },
   de: {
     context: 'Kontext', h5: '5 Std.', d7: '7 Tage', spend: 'Ausgaben', cost: 'Kosten', last: 'zuletzt',
@@ -87,6 +91,7 @@ export const BUILT_IN: Record<string, Strings> = {
     account: 'Konto', switched: 'Jetzt mit {n}', all: 'Alle',
     options: 'Optionen', optAccount: 'Aktives Konto', optStatus: 'Statuszeile', optHooks: 'Live-Hooks', budget: 'Tagesbudget', budgetHint: 'Dollar pro Tag, z. B. 10 · leer = keins',
     layout: 'Ansicht', layoutPanel: 'Seitenleiste rechts', layoutCompact: 'Kompakt (über dem Prompt)', side: 'Seite', bottom: 'Unten', sideNeeds: 'Die Seite braucht 110 Spalten (jetzt {n})', sideTui: 'Die Seite braucht Vollbild (/tui fullscreen; nicht per SSH von Windows aus)',
+    alertDone: 'Ton bei Fertigstellung', alertWaiting: 'Ton, wenn du gebraucht wirst', optUnfocused: 'Ton nur im Hintergrund', finished: 'Claude ist fertig', needsYou: 'Claude braucht dich', soundOff: 'Stumm', soundChime: 'Glockenspiel', soundBell: 'Glocke', soundDoorbell: 'Türklingel', soundHarp: 'Harfe', soundDrop: 'Wassertropfen', soundKnock: 'Klopfen', soundFanfare: 'Fanfare', volume: 'Lautstärke der Töne',
   },
   it: {
     context: 'Contesto', h5: '5 ore', d7: '7 giorni', spend: 'Spesa', cost: 'Costo', last: 'ultimo',
@@ -104,6 +109,7 @@ export const BUILT_IN: Record<string, Strings> = {
     account: 'Account', switched: 'Ora usi {n}', all: 'Tutti',
     options: 'Opzioni', optAccount: 'Account in uso', optStatus: 'Riga di stato', optHooks: 'Hook dal vivo', budget: 'Budget giornaliero', budgetHint: 'dollari al giorno, es. 10 · vuoto = nessuno',
     layout: 'Vista', layoutPanel: 'Pannello a destra', layoutCompact: 'Compatta (sopra il prompt)', side: 'Lato', bottom: 'Sotto', sideNeeds: 'Il lato richiede 110 colonne (ora {n})', sideTui: 'Il lato richiede schermo intero (/tui fullscreen; non disponibile via SSH da Windows)',
+    alertDone: 'Suono al termine', alertWaiting: 'Suono se ha bisogno di te', optUnfocused: 'Suono solo in background', finished: 'Claude ha finito', needsYou: 'Claude ha bisogno di te', soundOff: 'Silenzio', soundChime: 'Campanellino', soundBell: 'Campana', soundDoorbell: 'Campanello', soundHarp: 'Arpa', soundDrop: 'Goccia d’acqua', soundKnock: 'Toc, toc', soundFanfare: 'Fanfara', volume: 'Volume degli avvisi',
   },
 }
 

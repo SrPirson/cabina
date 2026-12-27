@@ -2,6 +2,12 @@
 
 All notable changes to Cabina. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Features
+
+- Sound alerts when Claude has finished everything or needs you: twelve sounds and adjustable volume, on Windows, macOS, Linux and WSL; needs Claude Code 2.1.333
+
 ## [1.5.8](https://github.com/SrPirson/cabina/releases/tag/v1.5.8) · 2026-12-16
 
 ### Fixes
