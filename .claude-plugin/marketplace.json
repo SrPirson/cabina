@@ -6,7 +6,7 @@
     {
       "name": "cabina",
       "source": "./",
-      "description": "A clean side pane for Claude Code: model, context, rate limits, cost, activity and project at a glance."
+      "description": "Live usage dashboard for Claude Code in a side pane: context window, 5-hour and 7-day rate limits, cost, subagents, files and git."
     }
   ]
 }

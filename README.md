@@ -1,149 +1,179 @@
-<p align="center"><img src=".claude-plugin/icon.png" alt="Cabina" width="128"></p>
+<p align="center">
+  <img src="docs/images/hero.png" alt="Cabina, a side pane for Claude Code showing context window, 5-hour and 7-day limits, cost, agents and trend" width="100%">
+</p>
 
-<h1 align="center">Cabina</h1>
-
-<p align="center"><strong>A clean side pane for Claude Code: everything your session is doing, at a glance.</strong></p>
+<h1 align="center">Cabina: a live usage dashboard for Claude Code</h1>
 
 <p align="center">
-  <a href="https://github.com/SrPirson/cabina/releases"><img src="https://img.shields.io/badge/version-1.6.0-d97757?style=for-the-badge" alt="Version 1.6.0"></a>
-  <img src="https://img.shields.io/badge/Claude%20Code-2.1.333%2B-d97757?style=for-the-badge" alt="Claude Code 2.1.333 or later">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3fb950?style=for-the-badge" alt="MIT License"></a>
+  A Claude Code mod that keeps your <strong>context window, 5-hour and 7-day limits, cost, subagents, files and git</strong><br>
+  in a pane beside the chat, and warns you before a limit runs out.
 </p>
 
 <p align="center">
-  🇪🇸 <a href="README-es.md">Español</a>
+  <a href="https://github.com/SrPirson/cabina/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FSrPirson%2Fcabina%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version&color=d97757&style=flat-square" alt="Latest version"></a>
+  <img src="https://img.shields.io/badge/Claude%20Code-2.1.333%2B-d97757?style=flat-square" alt="Claude Code 2.1.333 or later">
+  <img src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux%20%C2%B7%20WSL-555?style=flat-square" alt="Windows, macOS, Linux and WSL">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3fb950?style=flat-square" alt="MIT license"></a>
 </p>
+
+<p align="center"><b>English</b> · <a href="README-es.md">Español</a></p>
 
 <p align="center">
   <a href="#install"><strong>Install</strong></a> ·
+  <a href="#what-the-pane-shows">What it shows</a> ·
+  <a href="#themes">Themes</a> ·
   <a href="#commands">Commands</a> ·
   <a href="#settings">Settings</a> ·
-  <a href="#themes">Themes</a> ·
-  <a href="#languages">Languages</a>
+  <a href="#privacy">Privacy</a> ·
+  <a href="#faq">FAQ</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
-
----
-
-## 📸 Screenshots
 
 <p align="center">
-  <img src="docs/images/panel-en.png" alt="The Cabina pane: usage, cost, activity, files and project" width="380">
+  <img src="docs/images/demo.gif" alt="Cabina during a Claude Code session: two subagents run, files are edited, a test fails and is fixed, and the 5-hour limit warns of a high pace" width="100%">
 </p>
 
-<table align="center">
-  <tr>
-    <td align="center"><img src="docs/images/settings-language.png" alt="Language setting" width="200"><br><sub>Language</sub></td>
-    <td align="center"><img src="docs/images/settings-theme.png" alt="Theme setting" width="200"><br><sub>Theme</sub></td>
-    <td align="center"><img src="docs/images/settings-background.png" alt="Background setting" width="200"><br><sub>Background</sub></td>
-    <td align="center"><img src="docs/images/settings-sections.png" alt="Sections setting" width="200"><br><sub>Sections</sub></td>
-  </tr>
-</table>
-
-## What it does
-
-Cabina docks a pane beside the conversation that keeps the numbers you usually go looking for: how full the context window is, how close you are to your 5‑hour and 7‑day limits and when they reset, what the session has cost and how fast it is spending, what Claude is doing right now and which files it touched. It updates by itself and stays out of your way. Anything you don't need can be hidden.
-
-## Features
-
-- **Usage**: context window, 5‑hour and 7‑day rate limits with reset countdowns, colored green → amber → red as they fill. A `◆` on each limit marks where an even pace would be, and `▲ High pace · runs out in 1h25m` warns when the current pace empties it before the reset (`▲ Critical`, in red, when less than a tenth of the window is left). A critical limit, or one past 90 %, also sends one notification per window, and the compact view and the status line show a `▲` next to it. The context bar marks where autocompact kicks in (`410k ⟲38k`: tokens used and left before it). A **compact** button shows up past 70 % context and asks for a second press.
-- **Cost**: session total, spend per hour, today and the last 7 days across sessions (against a daily budget if you set one), what the last turn cost, took and its speed in tok/s, tokens with cache hit rate, and tokens per model when several are used. With several accounts, "Account" splits what the current one spent from "All".
-- **Activity**: session length, prompts sent, most used tools with their failures (`Bash 12 ✗2`) and running subagents.
-- **Agents**: each subagent with its tokens and time, `●` while running, `✓` when done and a red `✗` if it failed or was stopped. Timers tick on their own without redrawing the pane. Past 6, a `↕` in the heading and the mouse wheel scrolls the list. Other AIs run from Bash (`agy`, `gemini`, `codex`), by Claude or by you with `!`, show up here too, with `◆` and their time.
-- **Trend**: sparklines of context and cost per turn.
-- **Files**: files edited this session, newest first, with the lines Claude wrote (`+120 −34`). Files outside the project are dimmed.
-- **Log**: the latest edits, failures, denials, agents, compactions and hook blocks.
-- **Project**: folder, git branch, uncommitted changes (`+120 −34 · 5 uncommitted`) and the signed-in account with its plan (`@ ana@company.com · Team · Company`). Switching accounts shows a notice.
-- **Live status**: model, effort, permission mode (`plan`, `acceptEdits`…) and the tool running now, with a timer.
-- **Status line**: with the pane closed, `ctx 42% · 5h 60% · $3.20` stays under the prompt.
-- **Sound alerts**: a chime once Claude has finished everything, background agents included, and optionally a different one when it stops to ask you for a permission or an answer. Twelve sounds, adjustable volume and an option to play only while the terminal is in the background. Works on Windows, macOS, Linux and WSL.
-- **Compact above the prompt**: outside fullscreen the pane becomes an 8-row summary.
-- **`/clear`** starts the pane over with the new session.
-- **11 themes**, each with a dark **and** a light palette, every color checked for WCAG contrast.
-- **Background**: keep the terminal's, or paint the pane dark or light with matching text.
-- **Any language**: 6 built in, any other translated once and cached.
-- **Show only what you want**: every section can be turned on or off.
-- **Adapts to height**: when the pane is short, optional sections step aside instead of being cut.
+<p align="center"><sub>A made-up session replayed through Cabina's own drawing code.</sub></p>
 
 ## Install
 
-Requires Claude Code **2.1.333** or later. Inside Claude Code:
+Needs Claude Code **2.1.333** or later. In a terminal:
+
+```bash
+claude plugin marketplace add SrPirson/cabina && claude plugin install cabina@cabina
+```
+
+Start Claude Code and the pane opens by itself (below 144 columns, after your first prompt). If a session was already open, run `/reload-plugins` in it and then `/cabina`.
+
+> The pane docks on the right in fullscreen (`/tui fullscreen`) from 110 columns. Anywhere else it becomes an 8-row summary by the prompt.
+
+<details>
+<summary><strong>Install from inside Claude Code, try it from a clone, update or uninstall</strong></summary>
+
+Inside Claude Code, one line at a time:
 
 ```
 /plugin marketplace add SrPirson/cabina
+```
+
+```
 /plugin install cabina@cabina
-/reload-plugins
-/cabina
 ```
 
-From a terminal:
-
-```bash
-claude plugin marketplace add SrPirson/cabina
-claude plugin install cabina@cabina
-```
-
-For a single session from a clone:
+For a single session, from a clone:
 
 ```bash
 git clone https://github.com/SrPirson/cabina
 claude --plugin-dir ./cabina
 ```
 
-**Update**
+Update (or press `↑ v…` in the pane when a new version is out):
 
 ```bash
 claude plugin marketplace update cabina && claude plugin update cabina@cabina
 ```
 
-**Uninstall**
+Uninstall:
 
 ```bash
 claude plugin uninstall cabina@cabina
 ```
+
+</details>
+
+## What the pane shows
+
+<p align="center">
+  <img src="docs/images/pane-guide.png" alt="Annotated Cabina pane: header, usage, cost, activity, agents, trend, files, log and project sections" width="100%">
+</p>
+
+Every section can be hidden. When the pane is short, the optional ones step aside instead of being cut.
+
+### Know before you hit a limit
+
+| Mark | Means |
+| --- | --- |
+| `◆` | Where the bar would be at an even pace. Past it, you are ahead of that pace |
+| `▲ High pace · runs out in 1h 25m` | At this pace the limit empties before it resets |
+| `▲ Critical` | Less than a tenth of the window is left at this pace. Sends one notification per window, as does passing 90 % |
+| `┃` and `⟲38k` | Where autocompact kicks in, and the tokens left before it |
+
+Bars go green → amber → red as they fill. Past 70 % context a **compact** button appears and asks for a second press. Limits stay in sync between your open sessions.
+
+### Hear when Claude is done
+
+A chime plays once Claude has finished **everything**, background agents included. A different one can play when it stops to ask for a permission or an answer. Twelve sounds, adjustable volume, and an option to play only while the terminal is in the background.
+
+### Take less room, or none
+
+<p align="center">
+  <img src="docs/images/compact.png" alt="Cabina's compact layout above the prompt, and its status line under the prompt when the pane is closed" width="100%">
+</p>
+
+<details>
+<summary><strong>Every section in detail</strong></summary>
+
+- **Header**: model, effort, permission mode (`plan`, `acceptEdits`…) and the tool running now, with a timer.
+- **Usage**: context window and the 5-hour and 7-day rate limits, each with a countdown to its reset.
+- **Cost**: session total, spend per hour, today and the last 7 days across sessions (against a daily budget if you set one), what the last turn cost, took and its speed in tok/s, tokens with cache hit rate, and tokens per model. With several accounts, "Account" splits what the current one spent from "All".
+- **Activity**: session length, prompts sent, most used tools with their failures (`Bash 12 ✗2`) and running subagents.
+- **Agents**: each subagent with its tokens and time: `●` running, `✓` done, `✗` failed or stopped. Past 6, the mouse wheel scrolls the list. Other AIs run from Bash (`agy`, `gemini`, `codex`), by Claude or by you with `!`, show up too, with `◆`.
+- **Hooks**: the hooks in your `settings.json`, lit as they run, and which one blocked.
+- **Trend**: sparklines of context and cost per turn.
+- **Files**: files edited this session, newest first, with the lines Claude wrote (`+120 −34`). Files outside the project are dimmed.
+- **Log**: the latest edits, failures, denials, agents, compactions and hook blocks.
+- **Project**: folder, git branch, uncommitted changes and the signed-in account with its plan. Switching accounts shows a notice.
+
+`/clear` starts the pane over with the new session.
+
+</details>
+
+## Themes
+
+<p align="center">
+  <img src="docs/images/themes.gif" alt="Cabina's 11 themes, each on a dark and a light background" width="100%">
+</p>
+
+11 themes, each with a dark **and** a light palette: `classic`, `catppuccin`, `dracula`, `nord`, `tokyo-night`, `gruvbox`, `github`, `solarized`, `colorblind` (Okabe‑Ito, safe for protanopia, deuteranopia and tritanopia), `contrast` and `mono`.
+
+Keep your terminal's background or paint the pane dark or light. Bars and accents reach at least 3:1 contrast, secondary text 4.5:1 and body text 7:1, and a test checks every color.
 
 ## Commands
 
 | Command | Does |
 | --- | --- |
 | `/cabina` | Opens the pane |
-| `/cabina close` | Closes the pane (`/cabina` opens it again) |
-| `/cabina config` | Opens the settings view |
+| `/cabina close` | Closes the pane |
+| `/cabina config` | Opens the settings |
 | `/cabina theme <name>` | Switches theme right away, e.g. `/cabina theme dracula` |
 | `/cabina language <name>` | Sets the language: a code (`es`, `fr`) or any name (`swahili`, `català`) |
-| `/cabina background <auto\|dark\|light>` | Keeps the terminal background or paints the pane |
+| `/cabina background <auto\|dark\|light>` | Keeps the terminal's background or paints the pane |
 | `/cabina help` | Lists the commands |
 
-Subcommands also work in other languages: `tema`, `idioma`, `fondo`, `ajustes`…
-
-### Keyboard
-
-| Key | Does |
-| --- | --- |
-| `Tab` | Moves between the pane's controls (⚙ Settings, compact) |
-| `Enter` | Presses the focused control |
-| `↑` `↓` | In settings, moves through a list |
-| `Enter` | In settings, saves the highlighted choice, or shows/hides a section |
-| `Esc` | Gives the keyboard back to the prompt |
+In the pane, `Tab` moves between controls, `Enter` presses one and `Esc` goes back to the prompt.
 
 ## Settings
 
-Open **⚙ Settings** at the bottom of the pane, or run `/cabina config`. Every change applies at once. Everything in this table is there: Signed-in account, Status line, Live hooks and Sound only in background under **Options**, and the budget typed into **Daily budget**.
+Press **⚙ Settings** at the bottom of the pane or run `/cabina config`. Changes apply at once.
+
+<details>
+<summary><strong>All settings and their defaults</strong></summary>
 
 | Setting | Values | Default |
 | --- | --- | --- |
-| Layout | `panel` (right-hand pane), `compact` (a short summary above the prompt, at any width; `/cabina` still opens the pane) | `panel` |
+| Layout | `panel` (right-hand pane), `compact` (a summary above the prompt, at any width) | `panel` |
 | Language | `auto`, `es`, `en`, `pt`, `fr`, `de`, `it`, `custom` | `auto` |
 | Other language | any language name or code, used with `custom` | — |
 | Theme | see [Themes](#themes) | `classic` |
 | Background | `auto` (terminal), `dark`, `light` | `auto` |
 | Sections | Usage, Cost, Activity, Agents, Hooks, Trend, Files, Log, Project: on/off each | all on |
-| Signed-in account | shows the email of the signed-in account under Project, read from `~/.claude.json`; for when a security plugin hides it from Cabina | on |
-| Live hooks | lights up `settings.json` hooks as they run; turns itself off when an organization plugin skips Cabina's hook events, leaving only blocks and added context | on |
+| Signed-in account | shows the account's email under Project, read from `~/.claude.json` | on |
+| Live hooks | lights up `settings.json` hooks as they run; turns itself off when an organization plugin skips Cabina's hook events | on |
 | Status line | with the pane closed, context, limits and cost under the prompt | on |
-| Sound when finished | `off`, `chime`, `bell`, `doorbell`, `ping`, `sonar`, `gong`, `marimba`, `harp`, `drop`, `knock`, `retro`, `fanfare`; you hear it as you pick it | `chime` |
-| Sound when it needs you | the same; plays when Claude waits for a permission or an answer | `off` |
-| Alert volume | `10`, `20`, `40`, `60`, `80`, `100` (%), on top of the system volume; you hear it as you pick it | `40` |
-| Sound only in background | silent while the terminal window has the focus; always plays where the terminal does not report focus | off |
+| Sound when finished | `off`, `chime`, `bell`, `doorbell`, `ping`, `sonar`, `gong`, `marimba`, `harp`, `drop`, `knock`, `retro`, `fanfare` | `chime` |
+| Sound when it needs you | the same | `off` |
+| Alert volume | `10`, `20`, `40`, `60`, `80`, `100` (%), on top of the system volume | `40` |
+| Sound only in background | silent while the terminal window has the focus | off |
 | Daily budget | dollars a day across sessions, e.g. `10`; draws Today as a bar | — |
 
 The same options appear in `/config`, or in `~/.claude/settings.json`:
@@ -153,7 +183,6 @@ The same options appear in `/config`, or in `~/.claude/settings.json`:
   "pluginConfigs": {
     "cabina@cabina": {
       "options": {
-        "language": "en",
         "theme": "tokyo-night",
         "background": "dark",
         "show_trend": false
@@ -163,37 +192,45 @@ The same options appear in `/config`, or in `~/.claude/settings.json`:
 }
 ```
 
-## Themes
+</details>
 
-| Theme | |
+## Privacy
+
+Cabina reads what Claude Code already knows about the session and sends none of it anywhere. It has no telemetry. This is everything it touches outside the pane:
+
+| What | When |
 | --- | --- |
-| `classic` | Claude Code's own colors; follows your terminal theme |
-| `catppuccin` | Mocha on dark, Latte on light |
-| `dracula` | Dracula, with an Alucard-style light variant |
-| `nord` | Polar Night on dark, Snow Storm on light |
-| `tokyo-night` | Night on dark, Day on light |
-| `gruvbox` | Gruvbox dark and light |
-| `github` | GitHub dark and light |
-| `solarized` | Solarized dark and light |
-| `colorblind` | Okabe‑Ito palette, safe for protanopia, deuteranopia and tritanopia |
-| `contrast` | High contrast |
-| `mono` | Monochrome |
+| Downloads its own `plugin.json` from GitHub | At session start, to tell you about new versions |
+| Runs `git status` and `git diff --shortstat` | In the session's folder, for the Project section |
+| Reads the account's email and plan from `~/.claude.json` | At start and on each prompt; it stays on screen and in Claude Code's local plugin storage |
+| Asks Claude Haiku for one translation | Only for a language that isn't built in, once |
+| Runs a sound player | For alerts: PowerShell, `afplay`, or the first of `pw-play`, `paplay`, `aplay` and `ffplay` |
+| Runs `claude plugin update` | Only when you press the update button |
 
-Every theme has one palette for dark backgrounds and one for light. With the `auto` background, Cabina picks the one that matches your Claude Code theme. Bars and accents reach at least **3:1** contrast against their background, secondary text **4.5:1** and body text **7:1**, and a test checks all of them.
+## FAQ
 
-## Languages
+**How do I see my Claude Code usage limits all the time?**
+Install Cabina. The Usage section shows the 5-hour and 7-day limits with the time left until each resets, and with the pane closed they stay in the status line.
 
-English, Español, Português, Français, Deutsch and Italiano are built in. For any other language, set **Other language** (or `/cabina language swahili`): Cabina asks Claude Haiku once to translate its labels, checks the answer and keeps it for later sessions. If the translation fails, it falls back to English.
+**Does it use tokens?**
+No. The pane is drawn locally. The one exception is the single Haiku call that translates the labels into a language that isn't built in.
 
-`auto` follows Claude Code's own `language` setting.
+**Why is it next to the prompt and not on the right?**
+Claude Code only docks panes on the right in its fullscreen renderer and from 110 columns. Run `/tui fullscreen` and widen the window. On Windows over SSH fullscreen isn't available, so use the `compact` layout.
 
-## Notes
+**Which languages does it speak?**
+English, Español, Português, Français, Deutsch and Italiano are built in, and `auto` follows Claude Code's own `language` setting. Any other language works too: `/cabina language swahili`.
 
-- Alerts play on the machine Claude Code runs on: PowerShell on Windows and WSL, `afplay` on macOS, and on Linux the first one present of `pw-play`, `paplay`, `aplay` or `ffplay`. With none of them, over SSH for example, the terminal notification (`preferredNotifChannel`) is sent instead. They stay silent under `claude -p`.
-- Cabina reads what Claude Code already knows about the session. It makes no network requests of its own; the only model call is the one-off translation for a language that isn't built in.
-- Git data comes from running `git status` and `git diff --shortstat` locally in the session's folder.
-- Settings are saved in `~/.claude/settings.json` under `pluginConfigs["cabina@cabina"]`.
+**I don't hear the alerts.**
+They play on the machine Claude Code runs on, so over SSH you get the terminal's notification instead. They stay silent under `claude -p`.
 
----
+**It says "partial data: a plugin skips Cabina hooks".**
+A plugin managed by your organization is handling those events before Cabina. The permission mode, Hooks and part of the Log may be missing; the rest works.
 
-**Author:** [SrPirson](https://github.com/SrPirson) · MIT License
+## More
+
+Found a bug or want a feature? [Open an issue](https://github.com/SrPirson/cabina/issues). If Cabina is useful to you, a ⭐ helps other people find it.
+
+By the same author: [webeyes](https://github.com/SrPirson/webeyes), which lets Claude Code watch videos.
+
+[MIT](LICENSE) © [SrPirson](https://github.com/SrPirson)

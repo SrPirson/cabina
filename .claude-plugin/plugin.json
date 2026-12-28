@@ -1,12 +1,12 @@
 {
   "name": "cabina",
   "version": "1.6.0",
-  "description": "A clean side pane for Claude Code: model, context, rate limits, cost, activity and project at a glance. Themes, light/dark backgrounds and any language.",
+  "description": "Live usage dashboard for Claude Code in a side pane: context window, 5-hour and 7-day rate limits, cost, subagents, files and git. Warns before a limit runs out. 11 themes, any language.",
   "author": { "name": "SrPirson", "url": "https://github.com/SrPirson" },
   "homepage": "https://github.com/SrPirson/cabina",
   "repository": "https://github.com/SrPirson/cabina",
   "license": "MIT",
-  "keywords": ["pane", "dashboard", "status", "usage", "cost", "rate-limits", "themes", "i18n"],
+  "keywords": ["dashboard", "usage", "rate-limits", "context-window", "cost", "token-usage", "statusline", "subagents", "side-pane", "notifications", "themes", "i18n"],
   "types": "./types/index.d.ts",
   "userConfig": {
     "layout": {
