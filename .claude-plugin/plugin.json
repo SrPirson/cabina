@@ -1,6 +1,6 @@
 {
   "name": "cabina",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Live usage dashboard for Claude Code in a side pane: context window, 5-hour and 7-day rate limits, cost, subagents, files and git. Warns before a limit runs out. 11 themes, any language.",
   "author": { "name": "SrPirson", "url": "https://github.com/SrPirson" },
   "homepage": "https://github.com/SrPirson/cabina",

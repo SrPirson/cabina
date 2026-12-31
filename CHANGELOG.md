@@ -2,7 +2,7 @@
 
 All notable changes to Cabina. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [1.6.1](https://github.com/SrPirson/cabina/releases/tag/v1.6.1) · 2026-12-31
 
 ### Fixes
 
