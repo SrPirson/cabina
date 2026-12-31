@@ -2,6 +2,13 @@
 
 All notable changes to Cabina. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixes
+
+- Show the effort really in use when it is set for this session only: /effort max, the /model picker, --effort or CLAUDE_CODE_EFFORT_LEVEL
+- Show a model picked with /model at once instead of waiting for the next refresh
+
 ## [1.6.0](https://github.com/SrPirson/cabina/releases/tag/v1.6.0) · 2026-12-27
 
 ### Features

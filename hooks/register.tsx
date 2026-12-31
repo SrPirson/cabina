@@ -41,6 +41,14 @@ export const prettyModel = (id: string) => {
   return `${name} ${m[2]}${m[3] ? '.' + m[3] : ''}${/\[1m\]/i.test(id) ? ' 1M' : ''}`
 }
 
+// El esfuerzo que dejan puesto /effort y /model, según la fila que escriben; undefined si no lo cambian.
+// ponytail: lee el texto en inglés de Claude Code porque ninguna API da el esfuerzo de la sesión; si cambia, lo corrige el siguiente turno.
+export const effortSet = (row: string) => {
+  const m = /^<local-command-stdout>(?:(?:Set effort level to|Effort level set to) (\w+)|Set model to .*`(\w+)` effort)/.exec(row)
+  const effort = m?.[1] ?? m?.[2]
+  return effort ? { effort, effortPin: row.includes('this session only') ? effort : undefined } : undefined
+}
+
 export const tokens = (n: number) =>
   n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : `${n}`
 
@@ -518,7 +526,7 @@ export const register: Register = (on, options) => {
     const cwd = await $.session.cwd()
     configured = new Set(Object.keys((await $.settings.read({ key: 'hooks' }).catch(() => undefined)) ?? {}))
     const claudeTheme = await $.settings.read({ key: 'theme' }).catch(() => undefined)
-    await patch($, { model: await $.session.model(), cwd, ...(await gitInfo($, cwd)), prompts: await $.session.turns(), termLight: typeof claudeTheme === 'string' && claudeTheme.startsWith('light'), now: await $.clock.now() })
+    await patch($, { cwd, ...(await gitInfo($, cwd)), prompts: await $.session.turns(), termLight: typeof claudeTheme === 'string' && claudeTheme.startsWith('light'), now: await $.clock.now() })
     await refreshUsage($)
     void readAccount($, showAccount).catch(() => undefined)
     // Estado de una versión anterior: lo que se cuenta distinto se empieza de cero.
@@ -888,6 +896,12 @@ export const register: Register = (on, options) => {
     const ran = await next(e)
     // Un `!` de la persona: el motor apunta <bash-input> al lanzarlo y <bash-stdout>…<bash-stderr> al acabar.
     const text = e.message.content.map(b => (b.type === 'text' ? b.text : '')).join('').trim()
+    // /effort y /model no abren turno, y lo elegido en su selector no llega a command.run: solo a la fila que guardan.
+    if (e.door === 'command' && e.agentId === undefined && text.startsWith('<local-command-stdout>')) {
+      const set = effortSet(text)
+      // `now` redibuja el panel: el modelo nuevo se lee al dibujar y, si no, esperaría al siguiente tic.
+      await patch($, { now: await $.clock.now(), ...(set && { model: await $.session.model(), ...set }) })
+    }
     const bang = /^<bash-input>([\s\S]*)<\/bash-input>$/.exec(text)?.[1]
     const bangDesc = bang === undefined ? undefined : externalAgent(bang.trim())
     if (bangDesc) await startExternal($, `bang-${e.uuid}`, bangDesc)
@@ -1114,12 +1128,13 @@ export const register: Register = (on, options) => {
     // /model no abre turno, y classic.PostModelSwitch no llega aquí en cuentas
     // con ajustes gestionados (cc-plugin-sec-default se lo queda): se lee en vivo.
     const liveModel = await $.session.model().catch(() => s.model)
-    // /effort tampoco abre turno; lo guarda por modelo en modelSettings.<id>.effortLevel.
     const settings = await $.settings.read({}).catch(() => undefined)
     if (settings) configured = new Set(Object.keys(settings.hooks ?? {}))
     const perModel = (settings?.modelSettings as Record<string, { effortLevel?: unknown }> | undefined)?.[liveModel.replace(/\[.*\]$/, '')]
-    const liveEffort = perModel?.effortLevel !== undefined ? String(perModel.effortLevel)
-      : liveModel === s.model ? s.effort : undefined
+    // Los ajustes solo dicen con qué empieza una sesión: «solo esta sesión», --effort y CLAUDE_CODE_EFFORT_LEVEL
+    // no se guardan, y lo que guarde otra sesión no cambia esta. Manda lo último visto aquí para este modelo.
+    const liveEffort = (liveModel === s.model ? s.effort : undefined) ?? s.effortPin
+      ?? (perModel?.effortLevel === undefined ? undefined : String(perModel.effortLevel))
     const fg = surface?.fg
     const muted = surface?.muted ?? 'inactive'
     // Texto secundario: gris con contraste medido sobre un fondo pintado; atenuado sobre el de la terminal.

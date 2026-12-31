@@ -95,6 +95,59 @@ test('cambiar de modelo con /model o de esfuerzo con /effort se ve en el panel s
   await ui.unmount()
 })
 
+test('un esfuerzo solo para la sesión (/effort max, el selector, --effort) manda sobre el guardado en los ajustes', async ($, on) => {
+  let model = 'claude-opus-5-6'
+  on('clock.now', () => ({ value: 1_000 }))
+  on('session.model', () => ({ value: model }))
+  on('settings.read', () => ({ value: { modelSettings: { 'claude-opus-5-6': { effortLevel: 'xhigh' }, 'claude-sonnet-5-5': { effortLevel: 'low' } } } }) as never)
+  on('turn.step', async function* (_, e) { return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn' } as never })
+  const shown = async () => {
+    const ui = await $.ui.mount({
+      plugin: 'cabina', component: 'Pane', requestId: 'cabina', surface: 'terminal',
+      props: { title: 'Cabina', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 20 }, view: {} },
+    })
+    const found = (await ui.find({ type: 'Text', text: /^ · (low|medium|high|xhigh|max|auto)$/ }))?.text
+    await ui.unmount()
+    return found?.slice(3)
+  }
+  const turn = async (effort: string) => {
+    const stream = $.turn.step({ turnId: 't', index: 0, model, effort, messageCount: 1 } as never)
+    for await (const _ of stream) { /* hasta el final */ }
+  }
+  const printed = (out: string) => $.session.append({
+    door: 'command', origin: { kind: 'unclassified' }, uuid: 'u',
+    message: { type: 'user', role: 'user', content: [{ type: 'text', text: `<local-command-stdout>${out}</local-command-stdout>` }] },
+  } as never)
+
+  expect(await shown()).toBe('xhigh')
+  // --effort o CLAUDE_CODE_EFFORT_LEVEL no imprimen nada: lo dice el turno.
+  await turn('high')
+  expect(await shown()).toBe('high')
+  // Los textos son los de Claude Code 2.1.358. El selector no los da en command.run: solo pasan por session.append.
+  await printed('Set effort level to max (this session only): Maximum capability with deepest reasoning.')
+  expect(await shown()).toBe('max')
+  // El de la sesión sigue al cambiar de modelo; el guardado es de cada modelo.
+  model = 'claude-sonnet-5-5'
+  await printed('Set model to `Sonnet 5.5` and saved as your default for new sessions')
+  expect(await shown()).toBe('max')
+  await printed('Set effort level to medium (saved as your default for new sessions): Balanced approach')
+  expect(await shown()).toBe('medium')
+  model = 'claude-opus-5-6'
+  expect(await shown()).toBe('xhigh')
+  // El selector de /model también lo cambia.
+  await printed('Set model to `Opus 5.6` and saved as your default for new sessions · `max` effort for this session only')
+  expect(await shown()).toBe('max')
+  await printed('Set model to `Opus 5.6` and saved as your default for new sessions with `high` effort')
+  expect(await shown()).toBe('high')
+  await printed('Effort level set to auto')
+  expect(await shown()).toBe('auto')
+  await turn('medium')
+  // Lo que no cambia el esfuerzo no toca el panel.
+  await printed('CLAUDE_CODE_EFFORT_LEVEL=high overrides this session — clear it and low takes over')
+  await printed('Ultracode on (this session only): dynamic workflows on every task. Effort stays xhigh.')
+  expect(await shown()).toBe('medium')
+})
+
 test('consumo de un subagente', async () => {
   const a = { id: 'a1', type: 'Explore', desc: 'x', tokens: 56_400, out: 3_000, tools: 4, startedAt: 8_000 }
   expect(agentUsage(a, 30_000)).toBe('56k · ↓ 3k · 22s')

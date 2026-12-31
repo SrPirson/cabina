@@ -24,8 +24,11 @@ export type LogEntry = { at: number; kind: 'edit' | 'error' | 'deny' | 'agent' |
 export type HookStat = { at: number; busy: boolean; blocked: boolean; detail?: string }
 
 export type Snapshot = {
+  // Último esfuerzo visto en esta sesión (un turno, /effort o /model) y el modelo con el que se vio.
   model: string
   effort?: string
+  // Elegido «solo para esta sesión»: sigue al cambiar de modelo.
+  effortPin?: string
   ctxTokens?: number
   ctxWindow: number
   ctxPercent?: number
